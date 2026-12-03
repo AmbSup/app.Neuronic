@@ -11,11 +11,11 @@ const PROTECTED_UI_PREFIXES = [
 
 // Prefixes bei denen NUR die Sub-Routen Auth verlangen. Top-Level ist public
 // (typisch weil dort eine Marketing-Landing lebt, die Sub-Routen aber Operator-
-// only sind). Aktuell: `/sales` — top-level ist die Marketing-Sales-Landing,
+// only sind). Aktuell: `/sales` â€” top-level ist die Marketing-Sales-Landing,
 // aber /sales/leads, /sales/programs, /sales/calls sind Operator-only.
 const PROTECTED_SUBPATHS_ONLY = ['/sales'];
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient<Database>(

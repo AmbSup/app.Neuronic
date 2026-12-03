@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { Json } from "@/types/database";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { normalizePhone, isTerminalSalesStatus } from "@/lib/phone";
 import { parseCsv } from "@/lib/csv";
@@ -112,7 +113,7 @@ export async function POST(req: NextRequest) {
       const { error } = await supabase
         .from("sales_leads")
         .update({
-          custom_fields: mergedCustom,
+          custom_fields: mergedCustom as NonNullable<Json>,
           consent_given: true,
           consent_source: "manual_import",
           consent_timestamp: new Date().toISOString(),

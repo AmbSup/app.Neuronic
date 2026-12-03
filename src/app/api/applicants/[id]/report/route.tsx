@@ -227,7 +227,7 @@ export async function GET(
     source: data.source ?? "direct",
     applied_at: data.applied_at ?? new Date().toISOString(),
     overall_score: data.overall_score ?? null,
-    score_breakdown: data.score_breakdown ?? null,
+    score_breakdown: (data.score_breakdown ?? null) as unknown as ApplicantReportData["score_breakdown"],
     cv_analysis: cv
       ? {
           summary: cv.summary,

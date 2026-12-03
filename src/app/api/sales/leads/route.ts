@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { normalizePhone } from "@/lib/phone";
 import { validateCustomFields, SalesProgramType } from "@/lib/vapi-prompts/schemas";
 import { requireReader, requireWriter } from "@/lib/auth/guards";
+import type { TablesInsert } from "@/types/database";
 
 export const maxDuration = 60;
 
@@ -91,7 +92,8 @@ export async function POST(req: NextRequest) {
       consent_source: body.consent_source ?? null,
       consent_timestamp: body.consent_given ? new Date().toISOString() : null,
       notes: body.notes ?? null,
-    })
+      // body ist ungeprüftes JSON; Felder sind unknown → bewusster Cast.
+    } as TablesInsert<"sales_leads">)
     .select("id")
     .single();
 

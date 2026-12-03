@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { t, type Lang } from "../_lib/t";
+import { BOOKING_URL } from "../_lib/booking";
 
 // Legal-Footer. Impressum + Datenschutz (Link auf existierendes
 // neuronic-automation.ai/datenschutz), Kontakt, Copyright.
@@ -89,7 +90,7 @@ export function MarketingFooter({ lang }: { lang: Lang }) {
               </li>
               <li>
                 <a
-                  href="https://cal.com/martin-amon-l2hybo/30min"
+                  href={BOOKING_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-slate-600 hover:text-slate-900"

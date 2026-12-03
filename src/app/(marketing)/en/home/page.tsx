@@ -10,6 +10,7 @@ import { ShowcaseTeaser } from "../../_components/showcase-teaser";
 import { CTAFooter } from "../../_components/cta-footer";
 import { MarketingFooter } from "../../_components/marketing-footer";
 import { StickyCTABar } from "../../_components/sticky-cta-bar";
+import { BOOKING_URL } from "../../_lib/booking";
 
 // /en/home — see ../../home/page.tsx for why this exists (auth-redirect-free
 // alias of /en). Canonical points at /en.
@@ -58,7 +59,7 @@ export default function EnHomeAliasPage() {
           primaryCtaKey="home.primary_cta"
           primaryHref="#dogfood"
           secondaryCtaKey="home.secondary_cta"
-          secondaryHref="https://cal.com/martin-amon-l2hybo/30min"
+          secondaryHref={BOOKING_URL}
           photo={{
             src: "/marketing/home-hero.jpg",
             alt: "Woman smiling while taking a call on her phone",

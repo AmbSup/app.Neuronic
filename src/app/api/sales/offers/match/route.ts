@@ -81,7 +81,7 @@ export async function POST(req: NextRequest) {
     };
     await supabase
       .from("sales_leads")
-      .update({ custom_fields: merged as Json })
+      .update({ custom_fields: merged as NonNullable<Json> })
       .eq("id", sales_lead_id);
   }
 

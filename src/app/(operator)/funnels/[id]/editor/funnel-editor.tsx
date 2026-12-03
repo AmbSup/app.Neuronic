@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
+import type { Json } from "@/types/database";
 import { getFunnelPublicUrl } from "@/lib/funnel-url";
 import { ImageUpload } from "@/components/ui/image-upload";
 import { parseVideoUrl, providerLabel } from "@/lib/video-url-parser";
@@ -154,7 +155,7 @@ type FunnelBranding = {
 };
 
 const fontPairs: { key: string; label: string; headline: string; body: string; headlineVar: string; bodyVar: string }[] = [
-  { key: "default", label: "Newsreader + Manrope", headline: "Newsreader", body: "Manrope", headlineVar: "var(--font-newsreader)", bodyVar: "var(--font-manrope)" },
+  { key: "default", label: "Exo 2 + IBM Plex Sans", headline: "Exo 2", body: "IBM Plex Sans", headlineVar: "var(--font-exo-2)", bodyVar: "var(--font-ibm-plex-sans)" },
   { key: "syne-inter", label: "Syne + Inter", headline: "Syne", body: "Inter", headlineVar: "var(--font-syne)", bodyVar: "var(--font-inter)" },
   { key: "playfair-montserrat", label: "Playfair + Montserrat", headline: "Playfair Display", body: "Montserrat", headlineVar: "var(--font-playfair)", bodyVar: "var(--font-montserrat)" },
   { key: "bebas-inter", label: "Bebas Neue + Inter", headline: "Bebas Neue", body: "Inter", headlineVar: "var(--font-bebas)", bodyVar: "var(--font-inter)" },
@@ -250,7 +251,7 @@ type ActiveImageItem = { blockId: string; itemId: string } | null;
 
 const availableFonts = [
   { key: "", label: "Standard (Funnel-Font)", var: "inherit" },
-  { key: "newsreader", label: "Newsreader", var: "var(--font-newsreader)" },
+  { key: "newsreader", label: "Exo 2 (Brand)", var: "var(--font-exo-2)" },
   { key: "manrope", label: "Manrope", var: "var(--font-manrope)" },
   { key: "syne", label: "Syne", var: "var(--font-syne)" },
   { key: "inter", label: "Inter", var: "var(--font-inter)" },
@@ -2762,16 +2763,16 @@ export function FunnelEditor({ funnelId }: { funnelId: string }) {
       }
     }
 
-    await supabase.from("funnels").update({ branding }).eq("id", funnelId);
+    await supabase.from("funnels").update({ branding: branding as unknown as Json }).eq("id", funnelId);
     for (const page of pages) {
-      const payload = { blocks: page.blocks, is_required: page.is_required, page_order: page.page_order, funnel_id: funnelId, page_type: "intro" };
+      const payload = { blocks: page.blocks as unknown as Json, is_required: page.is_required, page_order: page.page_order, funnel_id: funnelId, page_type: "intro" as const };
       if (page.id) {
         const { error } = await supabase.from("funnel_pages").update(payload).eq("id", page.id);
         if (error) { setSaveError(error.message); setSaving(false); return; }
       } else {
         const { data, error } = await supabase.from("funnel_pages").insert([payload]).select().single();
         if (error) { setSaveError(error.message); setSaving(false); return; }
-        if (data) setPages((prev) => prev.map((p) => p.page_order === page.page_order && !p.id ? { ...p, id: (data as FunnelPage).id } : p));
+        if (data) setPages((prev) => prev.map((p) => p.page_order === page.page_order && !p.id ? { ...p, id: data.id } : p));
       }
     }
     setSaving(false); setSaved(true); setTimeout(() => setSaved(false), 2000);

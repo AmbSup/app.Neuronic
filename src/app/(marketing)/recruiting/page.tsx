@@ -12,6 +12,7 @@ import { ComplianceStrip } from "../_components/compliance-strip";
 import { CTAFooter } from "../_components/cta-footer";
 import { MarketingFooter } from "../_components/marketing-footer";
 import { StickyCTABar } from "../_components/sticky-cta-bar";
+import { BOOKING_URL } from "../_lib/booking";
 
 const REC_COLOR = "#0E7C66";
 
@@ -59,7 +60,7 @@ export default function RecruitingPage() {
           primaryCtaKey="recruiting.primary_cta"
           primaryHref="#dogfood"
           secondaryCtaKey="recruiting.secondary_cta"
-          secondaryHref="https://cal.com/martin-amon-l2hybo/30min"
+          secondaryHref={BOOKING_URL}
           accentColor={REC_COLOR}
           photo={{
             src: "/marketing/recruiting-hero.jpg",

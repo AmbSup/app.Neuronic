@@ -14,6 +14,7 @@ import { WissenGraphIllustration } from "../_components/wissen-graph-illustratio
 import { WissenSearchIllustration } from "../_components/wissen-search-illustration";
 import { PageViewBeacon } from "../_components/page-view-beacon";
 import { ProductPath } from "../_components/product-path";
+import { BOOKING_URL } from "../_lib/booking";
 
 // Tertiary-Ton aus dem Claude-Design-System (globals.css) — eigenständige,
 // aber zur warmen Rust/Cream-Palette passende Farbe für Wissensmanagement-
@@ -68,7 +69,7 @@ export default function WissenPage() {
               headlineAccentKey="wissen.headline_accent"
               subKey="wissen.sub"
               primaryCtaKey="wissen.primary_cta"
-              primaryHref="https://cal.com/martin-amon-l2hybo/30min"
+              primaryHref={BOOKING_URL}
               accentColor={ACCENT}
               photo={{
                 src: "/marketing/wissen-hero.jpg",

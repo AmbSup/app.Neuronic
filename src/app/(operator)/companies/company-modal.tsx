@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import type { Enums } from "@/types/database";
 
 type Props = { open: boolean; onClose: () => void; onSuccess?: () => void };
 
@@ -51,6 +52,7 @@ export function CompanyModal({ open, onClose, onSuccess }: Props) {
 
     const payload = {
       ...form,
+      billing_plan: form.billing_plan as Enums<"billing_plan">,
       monthly_budget: form.monthly_budget ? Number(form.monthly_budget) : null,
       contract_start: form.contract_start || null,
     };

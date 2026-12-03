@@ -2,6 +2,7 @@
 
 import { useState, useEffect, use } from "react";
 import { createClient } from "@/lib/supabase/client";
+import type { Enums } from "@/types/database";
 import { ImageUpload } from "@/components/ui/image-upload";
 import { JobAdImages } from "../job-ad-images";
 import Link from "next/link";
@@ -92,7 +93,9 @@ export default function JobEditPage({ params }: { params: Promise<{ id: string }
     ]).then(([{ data }, { data: companyData }, { data: funnelData }]) => {
       const j = data as unknown as JobDetail;
       setJob(j);
-      setForm(j);
+      // interview_questions ist in der DB text[] — fürs Textfeld eine Frage pro Zeile.
+      const iq = (data as { interview_questions?: string[] | string | null } | null)?.interview_questions;
+      setForm({ ...j, interview_questions: Array.isArray(iq) ? iq.join("\n") : (iq ?? null) });
       setSelectedCompanyId(j?.company?.id ?? "");
       setLogoUrl(j?.company?.logo_url ?? "");
       setCompanies((companyData ?? []) as CompanyOption[]);
@@ -114,12 +117,19 @@ export default function JobEditPage({ params }: { params: Promise<{ id: string }
       must_qualifications, nice_to_have_qualifications, ko_criteria,
       hard_skills, soft_skills, requirements, ideal_candidate,
       application_process, interview_questions, status } = form;
+    const questions = (interview_questions ?? "")
+      .split("\n")
+      .map((q) => q.trim())
+      .filter(Boolean);
     await supabase.from("jobs").update({
-      title, category, description, location, employment_type,
+      title, category, description, location,
+      employment_type: employment_type as Enums<"employment_type"> | undefined,
       salary_range, daily_budget: daily_budget ? Number(daily_budget) : null,
       benefits, main_tasks, must_qualifications, nice_to_have_qualifications,
       ko_criteria, hard_skills, soft_skills, requirements,
-      ideal_candidate, application_process, interview_questions, status,
+      ideal_candidate, application_process,
+      interview_questions: questions.length ? questions : null,
+      status: status as Enums<"job_status"> | undefined,
       company_id: selectedCompanyId || undefined,
     }).eq("id", id);
     setDirty(false);

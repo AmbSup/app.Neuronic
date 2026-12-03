@@ -1,5 +1,6 @@
 import { t, type Lang } from "../_lib/t";
 import { BRAND_COLOR } from "../_lib/brand";
+import { BOOKING_URL } from "../_lib/booking";
 
 // Final Call-to-Action mit Cal.com-Booking-Link.
 // Auf jeder Page einmalig als Abschluss.
@@ -7,7 +8,7 @@ export function CTAFooter({
   lang,
   sectionKey,
   accentColor = "#0F172A",
-  href = "https://cal.com/martin-amon-l2hybo/30min",
+  href = BOOKING_URL,
 }: {
   lang: Lang;
   sectionKey: string;

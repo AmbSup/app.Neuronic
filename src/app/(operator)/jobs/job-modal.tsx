@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
+import type { Enums } from "@/types/database";
 
 type Props = { open: boolean; onClose: () => void; onSuccess?: () => void };
 type Company = { id: string; name: string };
@@ -62,6 +63,7 @@ export function JobModal({ open, onClose, onSuccess }: Props) {
 
     const payload = {
       ...form,
+      employment_type: form.employment_type as Enums<"employment_type">,
       daily_budget: form.daily_budget ? Number(form.daily_budget) : null,
     };
 

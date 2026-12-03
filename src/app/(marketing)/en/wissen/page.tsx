@@ -13,6 +13,7 @@ import { ColorBlock } from "../../_components/color-block";
 import { WissenGraphIllustration } from "../../_components/wissen-graph-illustration";
 import { WissenSearchIllustration } from "../../_components/wissen-search-illustration";
 import { PageViewBeacon } from "../../_components/page-view-beacon";
+import { BOOKING_URL } from "../../_lib/booking";
 
 const ACCENT = "#7b555c";
 
@@ -69,7 +70,7 @@ export default function EnWissenPage() {
               headlineAccentKey="wissen.headline_accent"
               subKey="wissen.sub"
               primaryCtaKey="wissen.primary_cta"
-              primaryHref="https://cal.com/martin-amon-l2hybo/30min"
+              primaryHref={BOOKING_URL}
               accentColor={ACCENT}
               photo={{
                 src: "/marketing/wissen-hero.jpg",

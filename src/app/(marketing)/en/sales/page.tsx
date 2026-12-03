@@ -11,6 +11,7 @@ import { ICPGrid } from "../../_components/icp-grid";
 import { CTAFooter } from "../../_components/cta-footer";
 import { MarketingFooter } from "../../_components/marketing-footer";
 import { StickyCTABar } from "../../_components/sticky-cta-bar";
+import { BOOKING_URL } from "../../_lib/booking";
 
 const SALES_COLOR = "#1A3A6E";
 
@@ -58,7 +59,7 @@ export default function EnSalesPage() {
           primaryCtaKey="sales.primary_cta"
           primaryHref="#dogfood"
           secondaryCtaKey="sales.secondary_cta"
-          secondaryHref="https://cal.com/martin-amon-l2hybo/30min"
+          secondaryHref={BOOKING_URL}
           accentColor={SALES_COLOR}
           photo={{
             src: "/marketing/sales-hero.jpg",

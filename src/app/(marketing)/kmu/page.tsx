@@ -10,6 +10,7 @@ import { MarketingFooter } from "../_components/marketing-footer";
 import { PageViewBeacon } from "../_components/page-view-beacon";
 import { DogfoodCTA } from "../_components/dogfood-cta";
 import { ProductPath } from "../_components/product-path";
+import { BOOKING_URL } from "../_lib/booking";
 
 const ACCENT = "#B45309"; // amber-700 — warmer Erdton für KMU-Positioning
 
@@ -51,7 +52,7 @@ export default function KmuPage() {
           headlineAccentKey="kmu.headline_accent"
           subKey="kmu.sub"
           primaryCtaKey="kmu.primary_cta"
-          primaryHref="https://cal.com/martin-amon-l2hybo/30min"
+          primaryHref={BOOKING_URL}
           secondaryCtaKey="kmu.secondary_cta"
           secondaryHref="/showcase"
           accentColor={ACCENT}

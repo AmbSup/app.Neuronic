@@ -8,6 +8,7 @@ import { ChevronDown, Menu, X } from "lucide-react";
 import { LangSwitcher } from "./lang-switcher";
 import { t, type Lang } from "../_lib/t";
 import { BRAND_COLOR } from "../_lib/brand";
+import { BOOKING_URL } from "../_lib/booking";
 
 // Sticky Top Nav. Logo (Home), zwei Dropdown-Gruppen (Lösungen, Ressourcen),
 // Live-Funnels, LangSwitcher, Login, Demo-CTA. Mit 10+ Links passt
@@ -207,7 +208,7 @@ export function MarketingNav({ lang }: { lang: Lang }) {
           </div>
 
           <a
-            href="https://cal.com/martin-amon-l2hybo/30min"
+            href={BOOKING_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="hidden sm:inline-flex items-center whitespace-nowrap rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
@@ -258,7 +259,7 @@ export function MarketingNav({ lang }: { lang: Lang }) {
             <div className="flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
               <LangSwitcher current={lang} />
               <a
-                href="https://cal.com/martin-amon-l2hybo/30min"
+                href={BOOKING_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center whitespace-nowrap rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-dim"

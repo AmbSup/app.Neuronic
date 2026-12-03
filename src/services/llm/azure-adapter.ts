@@ -47,10 +47,10 @@ export class AzureOpenAILLMClient implements LLMClient {
       req.tier === "large" ? this.config.deploymentLarge : this.config.deploymentSmall;
     const maxTokens = req.maxTokens ?? DEFAULT_MAX_TOKENS[req.tier];
 
-    const messages: Array<{
-      role: "system" | "user";
-      content: string | Array<OpenAIContentPart>;
-    }> = [];
+    const messages: Array<
+      | { role: "system"; content: string }
+      | { role: "user"; content: string | Array<OpenAIContentPart> }
+    > = [];
 
     if (req.system) {
       messages.push({ role: "system", content: req.system });
