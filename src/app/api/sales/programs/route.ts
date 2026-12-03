@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireReader, requireWriter } from "@/lib/auth/guards";
+import type { TablesInsert } from "@/types/database";
 
 export const maxDuration = 60;
 
@@ -60,7 +61,8 @@ export async function POST(req: NextRequest) {
       cal_username: body.cal_username ?? null,
       cal_event_type_slug: body.cal_event_type_slug ?? null,
       cal_timezone: body.cal_timezone ?? "Europe/Vienna",
-    })
+      // body ist ungeprüftes JSON; Felder sind unknown → bewusster Cast.
+    } as TablesInsert<"sales_programs">)
     .select("id")
     .single();
 

@@ -3,6 +3,7 @@ import Image from "next/image";
 import { MarketingNav } from "../_components/marketing-nav";
 import { MarketingFooter } from "../_components/marketing-footer";
 import { Camera, Captions, Check, Clapperboard, Film, Scissors, Sparkles } from "lucide-react";
+import { BOOKING_URL } from "../_lib/booking";
 
 export const metadata: Metadata = {
   title: "Videoproduktion & Schnitt",
@@ -50,7 +51,7 @@ const faqs = [
   },
 ];
 
-const contactHref = "https://cal.com/martin-amon-l2hybo/30min";
+const contactHref = BOOKING_URL;
 
 export default function VideoPage() {
   return (

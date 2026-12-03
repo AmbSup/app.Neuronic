@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
+import type { Enums } from "@/types/database";
 import { JobAdImages } from "./job-ad-images";
 
 type JobDetail = {
@@ -107,11 +108,13 @@ export function JobDetailModal({ jobId, onClose }: Props) {
       hard_skills, soft_skills, requirements, ideal_candidate,
       application_process, status } = form;
     await supabase.from("jobs").update({
-      title, category, description, location, employment_type,
+      title, category, description, location,
+      employment_type: employment_type as Enums<"employment_type"> | undefined,
       salary_range, daily_budget: daily_budget ? Number(daily_budget) : null,
       benefits, main_tasks, must_qualifications, nice_to_have_qualifications,
       ko_criteria, hard_skills, soft_skills, requirements,
-      ideal_candidate, application_process, status,
+      ideal_candidate, application_process,
+      status: status as Enums<"job_status"> | undefined,
       company_id: selectedCompanyId || undefined,
     }).eq("id", jobId);
     setDirty(false);

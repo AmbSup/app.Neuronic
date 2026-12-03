@@ -26,8 +26,8 @@ export default async function SalesDashboardPage() {
 
   const meetingsThisWindow = weekMeetings?.length ?? 0;
   const avgRating = ratings && ratings.length > 0
-    ? (ratings.reduce((a, r) => a + (r.call_rating ?? 0), 0) / ratings.length).toFixed(1)
-    : "–";
+    ? Math.round((ratings.reduce((a, r) => a + (r.call_rating ?? 0), 0) / ratings.length) * 10) / 10
+    : null;
 
   return (
     <div className="px-8 pt-10 pb-32">
@@ -59,10 +59,18 @@ export default async function SalesDashboardPage() {
       </div>
 
       <div className="grid grid-cols-12 gap-5 mb-8">
-        <KpiCard className="col-span-12 md:col-span-3" icon="trending_up" label="Aktive Programs" value={String(programsActive ?? 0)} />
-        <KpiCard className="col-span-12 md:col-span-3" icon="inbox" label="Neue Leads" value={String(leadsNew ?? 0)} />
-        <KpiCard className="col-span-12 md:col-span-3" icon="event_available" label="Meetings (±7 Tage)" value={String(meetingsThisWindow)} />
-        <KpiCard className="col-span-12 md:col-span-3" icon="star" label="Ø Call-Rating" value={String(avgRating)} />
+        <div className="col-span-12 md:col-span-3">
+          <KpiCard icon="trending_up" label="Aktive Programs" value={programsActive ?? 0} detail="Programs ansehen" href="/sales/programs" />
+        </div>
+        <div className="col-span-12 md:col-span-3">
+          <KpiCard icon="inbox" label="Neue Leads" value={leadsNew ?? 0} detail="Leads ansehen" href="/sales/leads" />
+        </div>
+        <div className="col-span-12 md:col-span-3">
+          <KpiCard icon="event_available" label="Meetings (±7 Tage)" value={meetingsThisWindow} detail="Kalender öffnen" href="/sales/calendar" />
+        </div>
+        <div className="col-span-12 md:col-span-3">
+          <KpiCard icon="star" label="Ø Call-Rating" value={avgRating} detail="Calls ansehen" href="/sales/calls" />
+        </div>
       </div>
 
       <div className="grid grid-cols-12 gap-5">

@@ -58,10 +58,16 @@ export async function extractDocument(
 
   if (ct.includes("pdf") || (!!url && /\.pdf(\?|$)/i.test(url))) {
     // Dynamic import um pdf-parse nur server-seitig zu laden. pdf-parse v2.x
-    // exportiert `pdf()` als named export.
-    const { pdf: pdfParse } = await import("pdf-parse");
-    const parsed = await pdfParse(Buffer.from(buffer));
-    const text = (parsed.text ?? "").trim();
+    // hat eine Klassen-API: new PDFParse({ data }) → getText() → destroy().
+    const { PDFParse } = await import("pdf-parse");
+    const parser = new PDFParse({ data: new Uint8Array(buffer) });
+    let parsedText: string;
+    try {
+      parsedText = (await parser.getText()).text ?? "";
+    } finally {
+      await parser.destroy();
+    }
+    const text = parsedText.trim();
     if (!text || text.length < 50) {
       // TODO (Backlog): Fallback auf PDF-to-image + Vision-Pfad für komplexe
       // Layouts. Aktuell werfen wir und Caller fängt mit "CV konnte nicht

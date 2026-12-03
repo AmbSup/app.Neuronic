@@ -90,6 +90,9 @@ wurde:
 | **Vercel** | Hosting (Server-Infrastruktur) | USA | technische Logs, Request-Daten |
 | **Meta Platforms** | Online-Werbung + Reichweitenmessung (Meta-Pixel) | USA / Irland | Pixel-Events (Seitenaufruf, Lead) |
 | **Cal.com** | Online-Terminbuchung | USA / EU | Name, E-Mail, Wunschtermin |
+| **WhatsApp** (Meta Platforms Ireland) | Kontaktaufnahme per WhatsApp-Button (nur wenn Sie ihn nutzen) | Irland / USA | Telefonnummer, Profilname, Nachrichteninhalt |
+| **Google** (Google Analytics 4) | Reichweitenmessung der Website (nur nach Einwilligung) | Irland / USA | pseudonyme Nutzungsdaten, gekürzte IP |
+| **Cookiebot** (Usercentrics) | Verwaltung der Cookie-Einwilligung | EU (Dänemark/Deutschland) | Einwilligungsstatus, gekürzte IP |
 | **Replicate** | Bildgenerierung für Stellenanzeigen (kein personenbezogener Inhalt) | USA | keine Bewerber-/Lead-Daten |
 | **n8n** | Workflow-Automatisierung | **selbst gehostet (AT)** | alle obigen Daten (intern) |
 
@@ -173,9 +176,51 @@ ggf. ein pseudonymer Identifier.
 > das Pixel **nicht**. In dem Fall diesen Abschnitt aus der Datenschutzerklärung
 > entfernen.
 
+### c) Google Analytics 4
+Auf den Marketing-Seiten setzen wir **Google Analytics 4** der Google Ireland
+Ltd. ein, um zu verstehen, wie Besucher die Website nutzen (Seitenaufrufe,
+Klicks auf Telefon-, WhatsApp- und Terminbuchungs-Links, abgeschlossene
+Terminbuchungen). GA4 wird **erst nach Ihrer Einwilligung** im Cookie-Banner
+(Kategorie „Statistik“) geladen.
+
+**Welche Daten:** pseudonyme Nutzungsdaten, Geräte-/Browserinformationen,
+gekürzte IP-Adresse.
+**Empfänger:** Google Ireland Ltd. (Irland) → Google LLC (USA, EU-US Data
+Privacy Framework).
+**Rechtsgrundlage:** Art. 6 (1)(a) DSGVO (Einwilligung).
+**Speicherdauer:** 14 Monate.
+**Widerruf:** jederzeit über [Cookie-Einstellungen ändern].
+
+### d) Online-Terminbuchung (Cal.com)
+Für die Buchung eines Erstgesprächs nutzen wir **Cal.com** (Cal.com, Inc.,
+USA). Klicken Sie auf „Termin buchen“, öffnet sich der Buchungskalender in
+einem Fenster auf unserer Website. Erst durch diesen Klick wird eine
+Verbindung zu Cal.com aufgebaut; vorher werden keine Daten übertragen.
+
+**Welche Daten:** Name, E-Mail-Adresse, gewählter Termin, optional
+Telefonnummer, Firma und Notizen, technische Verbindungsdaten (IP-Adresse).
+**Zweck:** Terminvereinbarung und Vorbereitung des Gesprächs.
+**Rechtsgrundlage:** Art. 6 (1)(b) DSGVO (vorvertragliche Maßnahmen auf Ihre
+Anfrage).
+**Speicherdauer:** bis zum Abschluss der Anfrage, danach gemäß Abschnitt 6.
+
+### e) Kontakt per WhatsApp
+Auf unserer Website gibt es einen **WhatsApp-Button**. Er ist ein einfacher
+Link: Solange Sie ihn nicht anklicken, werden keine Daten an WhatsApp
+übertragen und keine Cookies gesetzt. Wenn Sie uns per WhatsApp schreiben,
+verarbeitet die WhatsApp Ireland Ltd. (Meta) Ihre Telefonnummer, Ihren
+Profilnamen, den Nachrichteninhalt und Metadaten; dabei ist eine Übermittlung
+in die USA möglich. Wir nutzen die Nachrichten ausschließlich zur Beantwortung
+Ihrer Anfrage.
+
+**Rechtsgrundlage:** Art. 6 (1)(b) DSGVO (Anfrage) bzw. Art. 6 (1)(f) DSGVO
+(berechtigtes Interesse an einer schnellen Kommunikation).
+**Alternative:** Sie können uns jederzeit auch per E-Mail oder Telefon
+kontaktieren.
+
 ### Andere Tracker
-Wir verwenden **kein Google Analytics, kein Hotjar, kein Mixpanel, kein
-Plausible, kein Sentry** und keinen weiteren externen Analytics-/Tracking-Dienst.
+Darüber hinaus verwenden wir **kein Hotjar, kein Mixpanel, kein Plausible,
+kein Sentry** und keinen weiteren externen Analytics-/Tracking-Dienst.
 
 ---
 

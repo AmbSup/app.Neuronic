@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
+import type { Enums } from "@/types/database";
 import { ImageUpload } from "@/components/ui/image-upload";
 
 type CompanyDetail = {
@@ -105,8 +106,10 @@ export function CompanyDetailModal({ companyId, onClose, onDeleted }: Props) {
       industry, company_size, website, address, description,
       primary_color, contact_name, contact_email, contact_phone,
       recruiting_goals, meta_ad_account_id, linkedin_ad_account_id,
-      billing_plan, monthly_budget: monthly_budget ? Number(monthly_budget) : null,
-      contract_start: contract_start || null, notes, status,
+      billing_plan: billing_plan as Enums<"billing_plan"> | undefined,
+      monthly_budget: monthly_budget ? Number(monthly_budget) : null,
+      contract_start: contract_start || null, notes,
+      status: status as Enums<"company_status"> | undefined,
     }).eq("id", companyId);
     setDirty(false);
     setSaving(false);

@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.18"
   }
   public: {
     Tables: {
@@ -42,6 +42,7 @@ export type Database = {
           total_spent_cents: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ad_image_url?: string | null
           clicks?: number
@@ -146,6 +147,7 @@ export type Database = {
           raw_field_data: Json | null
           sales_lead_id: string | null
         }
+        ComputedFields: never
         Insert: {
           ad_campaign_id?: string | null
           ad_id?: string | null
@@ -247,6 +249,7 @@ export type Database = {
           spend_cents: number
           synced_at: string
         }
+        ComputedFields: never
         Insert: {
           clicks?: number
           cpc_cents?: number | null
@@ -306,9 +309,10 @@ export type Database = {
           optimization_goal: string | null
           performance_score: number | null
           status: Database["public"]["Enums"]["meta_campaign_status"]
-          targeting: Json
+          targeting: NonNullable<Json>
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ad_campaign_id: string
           bid_amount_cents?: number | null
@@ -327,7 +331,7 @@ export type Database = {
           optimization_goal?: string | null
           performance_score?: number | null
           status?: Database["public"]["Enums"]["meta_campaign_status"]
-          targeting?: Json
+          targeting?: NonNullable<Json>
           updated_at?: string
         }
         Update: {
@@ -348,7 +352,7 @@ export type Database = {
           optimization_goal?: string | null
           performance_score?: number | null
           status?: Database["public"]["Enums"]["meta_campaign_status"]
-          targeting?: Json
+          targeting?: NonNullable<Json>
           updated_at?: string
         }
         Relationships: [
@@ -389,6 +393,7 @@ export type Database = {
           updated_at: string
           variant_label: string | null
         }
+        ComputedFields: never
         Insert: {
           ad_campaign_id: string
           ad_set_id: string
@@ -467,6 +472,66 @@ export type Database = {
           },
         ]
       }
+      apify_scrape_runs: {
+        Row: {
+          actor_run_id: string | null
+          actual_count: number | null
+          completed_at: string | null
+          cost_eur: number | null
+          cost_usd: number | null
+          created_at: string
+          created_by: string | null
+          error_message: string | null
+          id: string
+          keyword: string
+          location: string
+          requested_count: number
+          sales_program_id: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_run_id?: string | null
+          actual_count?: number | null
+          completed_at?: string | null
+          cost_eur?: number | null
+          cost_usd?: number | null
+          created_at?: string
+          created_by?: string | null
+          error_message?: string | null
+          id?: string
+          keyword: string
+          location: string
+          requested_count: number
+          sales_program_id?: string | null
+          status?: string
+        }
+        Update: {
+          actor_run_id?: string | null
+          actual_count?: number | null
+          completed_at?: string | null
+          cost_eur?: number | null
+          cost_usd?: number | null
+          created_at?: string
+          created_by?: string | null
+          error_message?: string | null
+          id?: string
+          keyword?: string
+          location?: string
+          requested_count?: number
+          sales_program_id?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "apify_scrape_runs_sales_program_id_fkey"
+            columns: ["sales_program_id"]
+            isOneToOne: false
+            referencedRelation: "sales_programs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       applicants: {
         Row: {
           consent_given: boolean
@@ -483,6 +548,7 @@ export type Database = {
           id: string
           phone: string | null
         }
+        ComputedFields: never
         Insert: {
           consent_given?: boolean
           consent_given_at?: string | null
@@ -534,6 +600,7 @@ export type Database = {
           updated_at: string
           utm_params: Json | null
         }
+        ComputedFields: never
         Insert: {
           applicant_id: string
           applied_at?: string
@@ -610,6 +677,7 @@ export type Database = {
           transcript_id: string | null
           voice_call_id: string
         }
+        ComputedFields: never
         Insert: {
           analyzed_at?: string
           criteria_scores?: Json | null
@@ -668,6 +736,7 @@ export type Database = {
           phone_number: string | null
           resume_url: string
         }
+        ComputedFields: never
         Insert: {
           application_id: string
           cached_data?: Json | null
@@ -699,6 +768,7 @@ export type Database = {
           event_type: string | null
           id: string
         }
+        ComputedFields: never
         Insert: {
           application_id?: string | null
           candidate_id?: string | null
@@ -749,6 +819,7 @@ export type Database = {
           status: Database["public"]["Enums"]["company_status"]
           website: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           billing_plan?: Database["public"]["Enums"]["billing_plan"]
@@ -814,6 +885,7 @@ export type Database = {
           updated_at: string
           usage_count: number
         }
+        ComputedFields: never
         Insert: {
           avg_cpl_cents?: number | null
           avg_ctr?: number | null
@@ -861,6 +933,7 @@ export type Database = {
           structured_data: Json | null
           summary: string | null
         }
+        ComputedFields: never
         Insert: {
           analyzed_at?: string
           application_id: string
@@ -909,6 +982,7 @@ export type Database = {
           utm_source: string | null
           visitor_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           device_type?: string
@@ -958,6 +1032,7 @@ export type Database = {
           selection_type: Database["public"]["Enums"]["selection_type"] | null
           settings: Json | null
         }
+        ComputedFields: never
         Insert: {
           blocks?: Json | null
           funnel_id: string
@@ -997,7 +1072,7 @@ export type Database = {
           category: string
           consent_text: string | null
           created_at: string
-          default_branding: Json
+          default_branding: NonNullable<Json>
           description: string | null
           id: string
           intro_headline: string | null
@@ -1005,15 +1080,16 @@ export type Database = {
           is_built_in: boolean
           name: string
           niche: string
-          pages: Json
+          pages: NonNullable<Json>
           preview_image_url: string | null
           slug: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           consent_text?: string | null
           created_at?: string
-          default_branding?: Json
+          default_branding?: NonNullable<Json>
           description?: string | null
           id?: string
           intro_headline?: string | null
@@ -1021,7 +1097,7 @@ export type Database = {
           is_built_in?: boolean
           name: string
           niche: string
-          pages: Json
+          pages: NonNullable<Json>
           preview_image_url?: string | null
           slug: string
         }
@@ -1029,7 +1105,7 @@ export type Database = {
           category?: string
           consent_text?: string | null
           created_at?: string
-          default_branding?: Json
+          default_branding?: NonNullable<Json>
           description?: string | null
           id?: string
           intro_headline?: string | null
@@ -1037,7 +1113,7 @@ export type Database = {
           is_built_in?: boolean
           name?: string
           niche?: string
-          pages?: Json
+          pages?: NonNullable<Json>
           preview_image_url?: string | null
           slug?: string
         }
@@ -1065,6 +1141,7 @@ export type Database = {
           thank_you_text: string | null
           views: number
         }
+        ComputedFields: never
         Insert: {
           branding?: Json | null
           consent_text?: string | null
@@ -1131,15 +1208,16 @@ export type Database = {
           id: string
           subject_ref: string | null
           subject_type: string
-          summary: Json
+          summary: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           deleted_at?: string
           deleted_by?: string | null
           id?: string
           subject_ref?: string | null
           subject_type: string
-          summary?: Json
+          summary?: NonNullable<Json>
         }
         Update: {
           deleted_at?: string
@@ -1147,7 +1225,7 @@ export type Database = {
           id?: string
           subject_ref?: string | null
           subject_type?: string
-          summary?: Json
+          summary?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -1169,6 +1247,7 @@ export type Database = {
           vat_amount: number
           vat_rate: number
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -1224,6 +1303,7 @@ export type Database = {
           label: string | null
           url: string
         }
+        ComputedFields: never
         Insert: {
           ai_generated?: boolean | null
           ai_prompt?: string | null
@@ -1283,6 +1363,7 @@ export type Database = {
           target_audience: Json | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           application_process?: string | null
           benefits?: string | null
@@ -1361,6 +1442,7 @@ export type Database = {
           reason: string | null
           triggered_by: string | null
         }
+        ComputedFields: never
         Insert: {
           action: Database["public"]["Enums"]["optimization_action"]
           created_at?: string
@@ -1385,11 +1467,81 @@ export type Database = {
         }
         Relationships: []
       }
+      page_events: {
+        Row: {
+          created_at: string
+          device_type: string
+          event_type: string
+          id: number
+          page_slug: string
+          referrer: string | null
+          utm_campaign: string | null
+          utm_medium: string | null
+          utm_source: string | null
+          visitor_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          device_type?: string
+          event_type?: string
+          id?: number
+          page_slug: string
+          referrer?: string | null
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          visitor_id: string
+        }
+        Update: {
+          created_at?: string
+          device_type?: string
+          event_type?: string
+          id?: number
+          page_slug?: string
+          referrer?: string | null
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          visitor_id?: string
+        }
+        Relationships: []
+      }
       pending_cv_uploads: {
-        Row: { claimed_at: string | null; created_at: string; funnel_id: string; id: string; ip_hash: string; storage_path: string }
-        Insert: { claimed_at?: string | null; created_at?: string; funnel_id: string; id?: string; ip_hash: string; storage_path: string }
-        Update: { claimed_at?: string | null; created_at?: string; funnel_id?: string; id?: string; ip_hash?: string; storage_path?: string }
-        Relationships: [{ foreignKeyName: "pending_cv_uploads_funnel_id_fkey"; columns: ["funnel_id"]; isOneToOne: false; referencedRelation: "funnels"; referencedColumns: ["id"] }]
+        Row: {
+          claimed_at: string | null
+          created_at: string
+          funnel_id: string
+          id: string
+          ip_hash: string
+          storage_path: string
+        }
+        ComputedFields: never
+        Insert: {
+          claimed_at?: string | null
+          created_at?: string
+          funnel_id: string
+          id: string
+          ip_hash: string
+          storage_path: string
+        }
+        Update: {
+          claimed_at?: string | null
+          created_at?: string
+          funnel_id?: string
+          id?: string
+          ip_hash?: string
+          storage_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pending_cv_uploads_funnel_id_fkey"
+            columns: ["funnel_id"]
+            isOneToOne: false
+            referencedRelation: "funnels"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -1404,6 +1556,7 @@ export type Database = {
           role: Database["public"]["Enums"]["user_role"]
           status: string
         }
+        ComputedFields: never
         Insert: {
           auth_provider?: Database["public"]["Enums"]["auth_provider"]
           company_id?: string | null
@@ -1444,60 +1597,61 @@ export type Database = {
           call_rating: number | null
           id: string
           interest_level: string | null
-          key_quotes: Json
+          key_quotes: NonNullable<Json>
           meeting_booked: boolean
           meeting_datetime: string | null
-          workshop_accepted: boolean | null
           model_version: string | null
           next_action: string | null
           next_action_at: string | null
-          objections: Json
-          pain_points: Json
+          objections: NonNullable<Json>
+          pain_points: NonNullable<Json>
           sales_call_id: string
           sentiment: string | null
-          structured_data: Json
+          structured_data: NonNullable<Json>
           summary: string | null
           use_case_analysis: Json | null
+          workshop_accepted: boolean | null
         }
+        ComputedFields: never
         Insert: {
           analyzed_at?: string
           call_rating?: number | null
           id?: string
           interest_level?: string | null
-          key_quotes?: Json
+          key_quotes?: NonNullable<Json>
           meeting_booked?: boolean
           meeting_datetime?: string | null
-          workshop_accepted?: boolean | null
           model_version?: string | null
           next_action?: string | null
           next_action_at?: string | null
-          objections?: Json
-          pain_points?: Json
+          objections?: NonNullable<Json>
+          pain_points?: NonNullable<Json>
           sales_call_id: string
           sentiment?: string | null
-          structured_data?: Json
+          structured_data?: NonNullable<Json>
           summary?: string | null
           use_case_analysis?: Json | null
+          workshop_accepted?: boolean | null
         }
         Update: {
           analyzed_at?: string
           call_rating?: number | null
           id?: string
           interest_level?: string | null
-          key_quotes?: Json
+          key_quotes?: NonNullable<Json>
           meeting_booked?: boolean
           meeting_datetime?: string | null
-          workshop_accepted?: boolean | null
           model_version?: string | null
           next_action?: string | null
           next_action_at?: string | null
-          objections?: Json
-          pain_points?: Json
+          objections?: NonNullable<Json>
+          pain_points?: NonNullable<Json>
           sales_call_id?: string
           sentiment?: string | null
-          structured_data?: Json
+          structured_data?: NonNullable<Json>
           summary?: string | null
           use_case_analysis?: Json | null
+          workshop_accepted?: boolean | null
         }
         Relationships: [
           {
@@ -1519,6 +1673,7 @@ export type Database = {
           sales_call_id: string | null
           sales_lead_id: string
         }
+        ComputedFields: never
         Insert: {
           cached_data?: Json | null
           created_at?: string
@@ -1572,8 +1727,9 @@ export type Database = {
           vapi_call_id: string | null
           vapi_cost_breakdown: Json | null
           vapi_cost_usd: number | null
-          vapi_metadata: Json
+          vapi_metadata: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           duration_seconds?: number | null
@@ -1591,7 +1747,7 @@ export type Database = {
           vapi_call_id?: string | null
           vapi_cost_breakdown?: Json | null
           vapi_cost_usd?: number | null
-          vapi_metadata?: Json
+          vapi_metadata?: NonNullable<Json>
         }
         Update: {
           created_at?: string
@@ -1610,7 +1766,7 @@ export type Database = {
           vapi_call_id?: string | null
           vapi_cost_breakdown?: Json | null
           vapi_cost_usd?: number | null
-          vapi_metadata?: Json
+          vapi_metadata?: NonNullable<Json>
         }
         Relationships: [
           {
@@ -1645,6 +1801,7 @@ export type Database = {
           upload_token: string
           uploaded_at: string | null
         }
+        ComputedFields: never
         Insert: {
           content_type?: string | null
           context_hint?: string | null
@@ -1699,11 +1856,11 @@ export type Database = {
           consent_source: string | null
           consent_timestamp: string | null
           created_at: string
-          custom_fields: Json
+          custom_fields: NonNullable<Json>
           email: string | null
           first_name: string | null
           full_name: string | null
-          funnel_responses: Json
+          funnel_responses: NonNullable<Json>
           id: string
           last_name: string | null
           linkedin_url: string | null
@@ -1717,17 +1874,18 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company_name?: string | null
           consent_given?: boolean
           consent_source?: string | null
           consent_timestamp?: string | null
           created_at?: string
-          custom_fields?: Json
+          custom_fields?: NonNullable<Json>
           email?: string | null
           first_name?: string | null
           full_name?: string | null
-          funnel_responses?: Json
+          funnel_responses?: NonNullable<Json>
           id?: string
           last_name?: string | null
           linkedin_url?: string | null
@@ -1747,11 +1905,11 @@ export type Database = {
           consent_source?: string | null
           consent_timestamp?: string | null
           created_at?: string
-          custom_fields?: Json
+          custom_fields?: NonNullable<Json>
           email?: string | null
           first_name?: string | null
           full_name?: string | null
-          funnel_responses?: Json
+          funnel_responses?: NonNullable<Json>
           id?: string
           last_name?: string | null
           linkedin_url?: string | null
@@ -1794,6 +1952,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           attendee_email?: string | null
           attendee_name?: string | null
@@ -1872,9 +2031,10 @@ export type Database = {
           purchase_price_cents: number | null
           sales_program_id: string
           summary: string | null
-          tags: Json
+          tags: NonNullable<Json>
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -1892,7 +2052,7 @@ export type Database = {
           purchase_price_cents?: number | null
           sales_program_id: string
           summary?: string | null
-          tags?: Json
+          tags?: NonNullable<Json>
           updated_at?: string
         }
         Update: {
@@ -1912,7 +2072,7 @@ export type Database = {
           purchase_price_cents?: number | null
           sales_program_id?: string
           summary?: string | null
-          tags?: Json
+          tags?: NonNullable<Json>
           updated_at?: string
         }
         Relationships: [
@@ -1932,15 +2092,15 @@ export type Database = {
           cal_event_type_slug: string | null
           cal_timezone: string
           cal_username: string | null
-          call_strategy: Json
+          call_strategy: NonNullable<Json>
           caller_phone_number: string | null
           company_id: string
           created_at: string
-          custom_field_schema: Json
+          custom_field_schema: NonNullable<Json>
           first_message_override: string | null
           id: string
           language: string
-          meta_form_ids: Json
+          meta_form_ids: NonNullable<Json>
           name: string
           product_pitch: string | null
           program_type: Database["public"]["Enums"]["sales_program_type"]
@@ -1953,21 +2113,22 @@ export type Database = {
           vapi_assistant_id: string | null
           vapi_phone_number_id: string | null
         }
+        ComputedFields: never
         Insert: {
           auto_dial?: boolean
           booking_link?: string | null
           cal_event_type_slug?: string | null
           cal_timezone?: string
           cal_username?: string | null
-          call_strategy?: Json
+          call_strategy?: NonNullable<Json>
           caller_phone_number?: string | null
           company_id: string
           created_at?: string
-          custom_field_schema?: Json
+          custom_field_schema?: NonNullable<Json>
           first_message_override?: string | null
           id?: string
           language?: string
-          meta_form_ids?: Json
+          meta_form_ids?: NonNullable<Json>
           name: string
           product_pitch?: string | null
           program_type?: Database["public"]["Enums"]["sales_program_type"]
@@ -1986,15 +2147,15 @@ export type Database = {
           cal_event_type_slug?: string | null
           cal_timezone?: string
           cal_username?: string | null
-          call_strategy?: Json
+          call_strategy?: NonNullable<Json>
           caller_phone_number?: string | null
           company_id?: string
           created_at?: string
-          custom_field_schema?: Json
+          custom_field_schema?: NonNullable<Json>
           first_message_override?: string | null
           id?: string
           language?: string
-          meta_form_ids?: Json
+          meta_form_ids?: NonNullable<Json>
           name?: string
           product_pitch?: string | null
           program_type?: Database["public"]["Enums"]["sales_program_type"]
@@ -2017,6 +2178,49 @@ export type Database = {
           },
         ]
       }
+      showcase_feedback: {
+        Row: {
+          audio_storage_path: string
+          bundle_slug: string
+          content_type: string | null
+          created_at: string
+          duration_seconds: number | null
+          id: string
+          ip_hash: string | null
+          size_bytes: number | null
+          transcript: string | null
+          transcript_at: string | null
+          user_agent: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          audio_storage_path: string
+          bundle_slug: string
+          content_type?: string | null
+          created_at?: string
+          duration_seconds?: number | null
+          id?: string
+          ip_hash?: string | null
+          size_bytes?: number | null
+          transcript?: string | null
+          transcript_at?: string | null
+          user_agent?: string | null
+        }
+        Update: {
+          audio_storage_path?: string
+          bundle_slug?: string
+          content_type?: string | null
+          created_at?: string
+          duration_seconds?: number | null
+          id?: string
+          ip_hash?: string | null
+          size_bytes?: number | null
+          transcript?: string | null
+          transcript_at?: string | null
+          user_agent?: string | null
+        }
+        Relationships: []
+      }
       transcripts: {
         Row: {
           full_text: string | null
@@ -2027,6 +2231,7 @@ export type Database = {
           transcribed_at: string
           voice_call_id: string
         }
+        ComputedFields: never
         Insert: {
           full_text?: string | null
           id?: string
@@ -2063,6 +2268,7 @@ export type Database = {
           duration_seconds: number | null
           ended_at: string | null
           id: string
+          recording_storage_path: string | null
           recording_url: string | null
           scheduled_at: string | null
           started_at: string | null
@@ -2070,6 +2276,7 @@ export type Database = {
           vapi_call_id: string | null
           vapi_metadata: Json | null
         }
+        ComputedFields: never
         Insert: {
           application_id: string
           consent_audio_marker?: number | null
@@ -2077,6 +2284,7 @@ export type Database = {
           duration_seconds?: number | null
           ended_at?: string | null
           id?: string
+          recording_storage_path?: string | null
           recording_url?: string | null
           scheduled_at?: string | null
           started_at?: string | null
@@ -2091,6 +2299,7 @@ export type Database = {
           duration_seconds?: number | null
           ended_at?: string | null
           id?: string
+          recording_storage_path?: string | null
           recording_url?: string | null
           scheduled_at?: string | null
           started_at?: string | null
@@ -2114,15 +2323,31 @@ export type Database = {
     }
     Functions: {
       get_my_role: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["user_role"]
       }
       reserve_cv_upload: {
-        Args: { p_id: string; p_funnel_id: string; p_storage_path: string; p_ip_hash: string; p_limit?: number }
+        Args: {
+          p_funnel_id: string
+          p_id: string
+          p_ip_hash: string
+          p_limit?: number
+          p_storage_path: string
+        }
         Returns: boolean
       }
       reserve_showcase_feedback: {
-        Args: { p_id: string; p_bundle_slug: string; p_audio_storage_path: string; p_duration_seconds: number | null; p_content_type: string; p_size_bytes: number; p_user_agent: string | null; p_ip_hash: string; p_limit?: number }
+        Args: {
+          p_audio_storage_path: string
+          p_bundle_slug: string
+          p_content_type: string
+          p_duration_seconds: number
+          p_id: string
+          p_ip_hash: string
+          p_limit?: number
+          p_size_bytes: number
+          p_user_agent: string
+        }
         Returns: boolean
       }
     }
@@ -2222,12 +2447,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -2251,11 +2476,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -2276,11 +2501,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -2301,11 +2526,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -2318,11 +2543,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }

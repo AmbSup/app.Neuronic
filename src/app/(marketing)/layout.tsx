@@ -1,5 +1,7 @@
 import Script from "next/script";
 import { OrganizationJsonLd } from "./_components/json-ld";
+import { WhatsAppButton } from "./_components/whatsapp-button";
+import { BookingEmbed } from "./_components/booking-embed";
 
 const GA_MEASUREMENT_ID = "G-T09J4MXD69";
 
@@ -43,11 +45,15 @@ export default function MarketingLayout({
               window.gtag('event', 'phone_click', { link_url: href });
             } else if (href.indexOf('cal.com') !== -1) {
               window.gtag('event', 'demo_booking_click', { link_url: href });
+            } else if (href.indexOf('wa.me') !== -1) {
+              window.gtag('event', 'whatsapp_click', { link_url: href });
             }
           });
         `}
       </Script>
       {children}
+      <WhatsAppButton />
+      <BookingEmbed />
     </>
   );
 }

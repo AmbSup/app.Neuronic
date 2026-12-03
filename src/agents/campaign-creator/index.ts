@@ -270,7 +270,7 @@ export async function createRecruitingCampaign(options: CampaignCreateOptions): 
         name: `${campaignName} – ${variant.name}`,
         status: 'PAUSED',
         daily_budget_cents: Math.floor(options.daily_budget_cents / targetingVariants.length),
-        targeting: variant.targeting as unknown as Json,
+        targeting: variant.targeting as unknown as NonNullable<Json>,
       })
       .select('id')
       .single();

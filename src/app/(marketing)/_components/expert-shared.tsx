@@ -1,10 +1,11 @@
 import { Bot, Brain, Cloud, Scale, Workflow, type LucideIcon } from "lucide-react";
 import { BRAND_COLOR } from "../_lib/brand";
 import type { Area } from "../_lib/experts";
+import { BOOKING_URL } from "../_lib/booking";
 
 // Gemeinsame Bausteine für Startseite (ExpertHome) und /netzwerk (NetworkPage).
 
-export const CAL_HREF = "https://cal.com/martin-amon-l2hybo/30min";
+export const CAL_HREF = BOOKING_URL;
 
 // Farbe je Themenbereich. Alle Töne dunkel genug für weiße Schrift (WCAG AA ≥ 4.5:1).
 export const AREA_STYLE: Record<Area, { color: string; icon: LucideIcon }> = {

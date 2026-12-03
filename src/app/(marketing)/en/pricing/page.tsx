@@ -7,6 +7,7 @@ import { PricingFAQ } from "../../_components/pricing-faq";
 import { CTAFooter } from "../../_components/cta-footer";
 import { MarketingFooter } from "../../_components/marketing-footer";
 import { FaqJsonLd } from "../../_components/json-ld";
+import { BOOKING_URL } from "../../_lib/booking";
 
 const ACCENT = "#1A3A6E";
 
@@ -51,7 +52,7 @@ export default function EnPricingPage() {
           headlineKey="pricing.headline"
           subKey="pricing.sub"
           primaryCtaKey="pricing.cta_primary"
-          primaryHref="https://cal.com/martin-amon-l2hybo/30min"
+          primaryHref={BOOKING_URL}
           secondaryCtaKey="pricing.cta_secondary"
           secondaryHref="mailto:office@neuronic-automation.ai"
           accentColor={ACCENT}

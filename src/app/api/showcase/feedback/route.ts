@@ -100,10 +100,11 @@ export async function POST(req: NextRequest) {
     p_id: id,
     p_bundle_slug: bundleSlug,
     p_audio_storage_path: path,
-    p_duration_seconds: durationSec,
+    // Die generierten RPC-Typen kennen keine nullable Argumente; SQL nimmt NULL.
+    p_duration_seconds: durationSec as number,
     p_content_type: file.type,
     p_size_bytes: file.size,
-    p_user_agent: req.headers.get("user-agent")?.slice(0, 500) ?? null,
+    p_user_agent: (req.headers.get("user-agent")?.slice(0, 500) ?? null) as string,
     p_ip_hash: ipHash,
     p_limit: RATE_LIMIT_PER_HOUR,
   });

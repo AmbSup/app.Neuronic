@@ -518,7 +518,7 @@ export const dict: Record<Lang, Dict> = {
           {
             title: "Termin gebucht ins CRM",
             body:
-              "Qualifiziert? KI bucht direkt in deinen Cal.com/Calendly-Slot. Lead + Zusammenfassung + Recording landen in HubSpot/Pipedrive.",
+              "Qualifiziert? KI bucht direkt in deinen Cal.com-Kalender. Lead + Zusammenfassung + Recording landen in HubSpot/Pipedrive.",
           },
         ],
       },
@@ -2066,7 +2066,7 @@ export const dict: Record<Lang, Dict> = {
           {
             title: "Meeting booked, CRM updated",
             body:
-              "Qualified? AI books straight into your Cal.com/Calendly slot. Lead + summary + recording land in HubSpot/Pipedrive.",
+              "Qualified? AI books straight into your Cal.com calendar. Lead + summary + recording land in HubSpot/Pipedrive.",
           },
         ],
       },

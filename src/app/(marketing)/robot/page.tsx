@@ -11,12 +11,12 @@ import { BenefitGrid } from "../_components/benefit-grid";
 import { Checklist } from "../_components/checklist";
 import { CTAFooter } from "../_components/cta-footer";
 import { MarketingFooter } from "../_components/marketing-footer";
+import { BOOKING_URL } from "../_lib/booking";
 
 // Petrol/Teal — eigenständiger Ton für Robotik/Industrie, noch nicht belegt
 // (Navy/Amber/Rust/Tannengrün/Indigo sind schon vergeben, siehe andere Pages).
 const ACCENT = "#0F4C5C";
 
-const BOOKING_URL = "https://cal.com/martin-amon-l2hybo/30min";
 
 // Eigenständige Pilot-Pitch-Seite für einen konkreten Robotik-Use-Case
 // (Oberflächenprüfung lackierter Kunststoff-Teile in der Automobil-Produktion).

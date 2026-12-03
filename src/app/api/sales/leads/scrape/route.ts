@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { Json } from "@/types/database";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireWriter } from "@/lib/auth/guards";
 import { startGmapsScrape, waitForRun, fetchDataset } from "@/lib/apify/client";
@@ -266,7 +267,7 @@ async function ingestDataset(opts: {
       const { error } = await opts.supabase
         .from("sales_leads")
         .update({
-          custom_fields: merged,
+          custom_fields: merged as NonNullable<Json>,
           email: norm.email,
           company_name: norm.company_name,
           notes: norm.notes,
@@ -280,7 +281,7 @@ async function ingestDataset(opts: {
         email: norm.email,
         company_name: norm.company_name,
         notes: norm.notes,
-        custom_fields: norm.custom_fields,
+        custom_fields: norm.custom_fields as NonNullable<Json>,
         source: norm.source,
         status: norm.status,
         consent_given: norm.consent_given,

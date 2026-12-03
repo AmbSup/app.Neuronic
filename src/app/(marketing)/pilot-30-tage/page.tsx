@@ -13,6 +13,7 @@ import { CTAFooter } from "../_components/cta-footer";
 import { MarketingFooter } from "../_components/marketing-footer";
 import { PageViewBeacon } from "../_components/page-view-beacon";
 import { BRAND_COLOR } from "../_lib/brand";
+import { BOOKING_URL } from "../_lib/booking";
 
 const ACCENT = "#4338CA"; // Indigo — eigenständig von Sales/Recruiting/KMU/Wissen/ARIA, steht für Strategie/Innovation
 
@@ -56,7 +57,7 @@ export default function PilotPage() {
           headlineAccentKey="pilot.headline_accent"
           subKey="pilot.sub"
           primaryCtaKey="pilot.primary_cta"
-          primaryHref="https://cal.com/martin-amon-l2hybo/30min"
+          primaryHref={BOOKING_URL}
           accentColor={ACCENT}
         />
 
@@ -147,7 +148,7 @@ export default function PilotPage() {
           </ul>
           <div>
             <a
-              href="https://cal.com/martin-amon-l2hybo/30min"
+              href={BOOKING_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center rounded-full bg-slate-900 px-8 py-4 text-base font-medium text-white hover:bg-slate-800 transition shadow-md"

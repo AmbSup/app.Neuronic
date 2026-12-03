@@ -1,5 +1,6 @@
 import { dict, type Lang } from "../_lib/dict";
 import { t } from "../_lib/t";
+import { BOOKING_URL } from "../_lib/booking";
 
 type RateStep = { label: string; rate: string };
 
@@ -168,7 +169,7 @@ export function PricingTable({
               </ul>
 
               <a
-                href="https://cal.com/martin-amon-l2hybo/30min"
+                href={BOOKING_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={

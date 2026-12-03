@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { normalizePhone } from "@/lib/phone";
+import { sendEmail } from "@/lib/email/smtp";
 import crypto from "crypto";
+
+// Empfänger für Buchungs-Benachrichtigungen. Per Env überschreibbar.
+const BOOKING_NOTIFY_EMAIL = process.env.BOOKING_NOTIFY_EMAIL || "martinamon@chello.at";
 
 export const maxDuration = 30;
 export const runtime = "nodejs";
@@ -75,6 +79,10 @@ export async function POST(req: NextRequest) {
   }
 
   const supabase = createAdminClient();
+
+  if (event === "BOOKING_CREATED" || event === "BOOKING_RESCHEDULED" || event === "BOOKING_CANCELLED") {
+    await notifyBooking(event, data);
+  }
 
   if (event === "BOOKING_CANCELLED") {
     await supabase
@@ -175,6 +183,53 @@ export async function POST(req: NextRequest) {
 
   // Andere Events ignorieren (Cal.com hat 22 Trigger, wir brauchen 3).
   return NextResponse.json({ ok: true, action: "ignored", event });
+}
+
+// Schickt eine Info-Mail pro Buchungs-Event. Fehler werden nur geloggt, damit
+// der Webhook trotzdem 200 liefert und Cal.com nicht endlos retried.
+async function notifyBooking(
+  event: string,
+  data: NonNullable<CalWebhookPayload["payload"]>,
+): Promise<void> {
+  const attendee = (data.attendees ?? [])[0] ?? {};
+  const fmt = (iso?: string) =>
+    iso
+      ? new Date(iso).toLocaleString("de-AT", {
+          timeZone: "Europe/Vienna",
+          dateStyle: "full",
+          timeStyle: "short",
+        })
+      : "—";
+  const label =
+    event === "BOOKING_CREATED"
+      ? "Neue Terminbuchung"
+      : event === "BOOKING_RESCHEDULED"
+        ? "Termin verschoben"
+        : "Termin abgesagt";
+  const source = data.metadata?.sales_call_id ? "KI-Anruf" : "Website / Buchungslink";
+
+  const lines = [
+    `${label}: ${data.title ?? "Termin"}`,
+    "",
+    `Wann: ${fmt(data.startTime)} (Wiener Zeit)`,
+    `Name: ${attendee.name ?? "—"}`,
+    `E-Mail: ${attendee.email ?? "—"}`,
+    `Telefon: ${attendee.phoneNumber ?? "—"}`,
+    `Quelle: ${source}`,
+    data.additionalNotes ? `Notizen: ${data.additionalNotes}` : null,
+    data.cancellationReason ? `Absagegrund: ${data.cancellationReason}` : null,
+    `Buchungs-ID: ${data.uid ?? "—"}`,
+  ].filter((l): l is string => l !== null);
+
+  try {
+    await sendEmail({
+      to: BOOKING_NOTIFY_EMAIL,
+      subject: `${label}: ${attendee.name ?? "Unbekannt"} – ${fmt(data.startTime)}`,
+      text: lines.join("\n"),
+    });
+  } catch (e) {
+    console.error("[cal-com webhook] Benachrichtigungs-Mail fehlgeschlagen:", e);
+  }
 }
 
 function safeEqual(a: string, b: string): boolean {

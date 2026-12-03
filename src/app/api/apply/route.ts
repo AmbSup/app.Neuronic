@@ -324,7 +324,7 @@ export async function POST(req: NextRequest) {
       applicant_id: applicantId,
       job_id,
       funnel_id,
-      funnel_responses: funnelResponsesWithConsent,
+      funnel_responses: funnelResponsesWithConsent as Json,
       source: "direct",
     }).select("id").single();
 
@@ -486,8 +486,8 @@ async function handleSalesSubmission(args: {
         last_name: lastName,
         full_name: name,
         email: email || null,
-        funnel_responses: mergedResponses as Json,
-        custom_fields: mergedCustomFields as Json,
+        funnel_responses: mergedResponses as NonNullable<Json>,
+        custom_fields: mergedCustomFields as NonNullable<Json>,
         consent_given: true,
         consent_source: "funnel_checkbox",
         consent_timestamp: nowIso,
@@ -525,8 +525,8 @@ async function handleSalesSubmission(args: {
       email: email || null,
       source: "funnel",
       source_ref: funnel_id,
-      funnel_responses: (answers ?? {}) as Json,
-      custom_fields: funnelCustomFields as Json,
+      funnel_responses: (answers ?? {}) as NonNullable<Json>,
+      custom_fields: funnelCustomFields as NonNullable<Json>,
       consent_given: true,
       consent_source: "funnel_checkbox",
       consent_timestamp: nowIso,
@@ -555,8 +555,8 @@ async function handleSalesSubmission(args: {
         await supabase
           .from("sales_leads")
           .update({
-            funnel_responses: merged as Json,
-            custom_fields: mergedCf as Json,
+            funnel_responses: merged as NonNullable<Json>,
+            custom_fields: mergedCf as NonNullable<Json>,
             consent_timestamp: nowIso,
             updated_at: nowIso,
           })

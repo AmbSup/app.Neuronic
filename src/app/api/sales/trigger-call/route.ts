@@ -241,7 +241,7 @@ export async function POST(req: NextRequest) {
         cleanedCustomFields = { ...cleanedCustomFields, matched_offer_id: matchedOffer.id };
         await supabase
           .from("sales_leads")
-          .update({ custom_fields: cleanedCustomFields as Json })
+          .update({ custom_fields: cleanedCustomFields as NonNullable<Json> })
           .eq("id", lead.id);
       }
     }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireWriter } from "@/lib/auth/guards";
+import type { Json } from "@/types/database";
 
 export const maxDuration = 30;
 export const runtime = "nodejs";
@@ -125,8 +126,8 @@ export async function POST(req: NextRequest) {
         intro_subtext: src.intro_subtext,
         consent_text: src.consent_text,
         thank_you_text: src.thank_you_text,
-        branding,
-        status: "draft",
+        branding: branding as Json,
+        status: "draft" as const,
         funnel_type: "internal",
       },
     ])
@@ -145,7 +146,7 @@ export async function POST(req: NextRequest) {
     const pagesPayload = src.pages.map((p) => ({
       funnel_id: newFunnelId,
       page_order: p.page_order,
-      blocks: p.blocks,
+      blocks: p.blocks as Json,
       is_required: p.is_required,
       page_type: "intro" as const, // legacy enum, required NOT NULL — selber Wert wie editor save() nutzt
     }));

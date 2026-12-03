@@ -1,4 +1,5 @@
 import { t, type Lang } from "../_lib/t";
+import { BOOKING_URL } from "../_lib/booking";
 
 // Pilot-Partner-Deal-Banner. Wird auf der Pricing-Page direkt unter der
 // Table gezeigt: Setup-Preis halbiert gegen Case-Study-Rechte für die
@@ -28,7 +29,7 @@ export function PilotBanner({
           {t(lang, "pricing.pilot.sub")}
         </p>
         <a
-          href="https://cal.com/martin-amon-l2hybo/30min"
+          href={BOOKING_URL}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center rounded-full bg-white px-5 py-2.5 text-sm font-medium text-slate-900 hover:bg-slate-100 transition"
