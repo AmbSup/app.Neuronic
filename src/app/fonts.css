@@ -1,0 +1,16 @@
+/* Schriften lokal über Fontsource statt next/font/google.
+   Grund: Vercel-Builds ohne Cache scheitern an next/font/google
+   ("next/font/google queries have exactly one entry"). Nebeneffekt:
+   Besucher-Browser laden keine Schriften mehr von Google-Servern (DSGVO).
+   Die Variablennamen bleiben gleich, damit globals.css/Tailwind unverändert
+   funktionieren. */
+
+:root {
+  --font-manrope: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-newsreader: "Newsreader Variable", ui-serif, Georgia, serif;
+  --font-syne: "Syne Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-inter: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-playfair: "Playfair Display Variable", ui-serif, Georgia, serif;
+  --font-montserrat: "Montserrat Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-bebas: "Bebas Neue", Impact, "Arial Narrow", sans-serif;
+}

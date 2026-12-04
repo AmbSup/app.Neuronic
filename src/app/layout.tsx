@@ -1,26 +1,17 @@
 import type { Metadata } from "next";
 import Script from "next/script";
-import { Manrope, Newsreader, Syne, Inter, Playfair_Display, Montserrat, Bebas_Neue } from "next/font/google";
+// Schriften lokal (Fontsource) statt next/font/google — siehe fonts.css.
+import "@fontsource-variable/manrope/wght.css";
+import "@fontsource-variable/newsreader/wght.css";
+import "@fontsource-variable/newsreader/wght-italic.css";
+import "@fontsource-variable/syne/wght.css";
+import "@fontsource-variable/inter/wght.css";
+import "@fontsource-variable/playfair-display/wght.css";
+import "@fontsource-variable/playfair-display/wght-italic.css";
+import "@fontsource-variable/montserrat/wght.css";
+import "@fontsource/bebas-neue/latin-400.css";
+import "./fonts.css";
 import "./globals.css";
-
-const manrope = Manrope({
-  variable: "--font-manrope",
-  subsets: ["latin"],
-  weight: ["200", "300", "400", "500", "600", "700", "800"],
-});
-
-const newsreader = Newsreader({
-  variable: "--font-newsreader",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  style: ["normal", "italic"],
-});
-
-const syne = Syne({ variable: "--font-syne", subsets: ["latin"], weight: ["400", "500", "600", "700", "800"] });
-const inter = Inter({ variable: "--font-inter", subsets: ["latin"], weight: ["300", "400", "500", "600", "700"] });
-const playfair = Playfair_Display({ variable: "--font-playfair", subsets: ["latin"], weight: ["400", "500", "600", "700", "800", "900"], style: ["normal", "italic"] });
-const montserrat = Montserrat({ variable: "--font-montserrat", subsets: ["latin"], weight: ["300", "400", "500", "600", "700"] });
-const bebas = Bebas_Neue({ variable: "--font-bebas", subsets: ["latin"], weight: "400" });
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://app.neuronic-automation.ai"),
@@ -61,7 +52,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="de" className={`${manrope.variable} ${newsreader.variable} ${syne.variable} ${inter.variable} ${playfair.variable} ${montserrat.variable} ${bebas.variable}`}>
+    <html lang="de">
       <head>
         {/* Cookiebot MUSS das allererste Script im <head> sein (Anbieter-
             Vorgabe + offizielles Next.js-Beispiel für Consent-Tools) und läuft
