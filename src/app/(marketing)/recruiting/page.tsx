@@ -14,7 +14,7 @@ import { MarketingFooter } from "../_components/marketing-footer";
 import { StickyCTABar } from "../_components/sticky-cta-bar";
 import { BOOKING_URL } from "../_lib/booking";
 
-const REC_COLOR = "#0E7C66";
+const REC_COLOR = "#0095B3";
 
 export const metadata: Metadata = {
   title: "Fürs Recruiting: KI screent Kandidaten in Minuten",

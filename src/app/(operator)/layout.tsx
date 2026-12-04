@@ -23,9 +23,6 @@ export default async function OperatorLayout({
 
   return (
     <div className="min-h-screen bg-surface">
-      {/* Grid Background */}
-      <div className="fixed inset-0 grid-pattern pointer-events-none z-0" />
-
       {/* Sidebar */}
       <Sidebar />
 

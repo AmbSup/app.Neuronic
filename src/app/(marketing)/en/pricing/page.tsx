@@ -9,7 +9,7 @@ import { MarketingFooter } from "../../_components/marketing-footer";
 import { FaqJsonLd } from "../../_components/json-ld";
 import { BOOKING_URL } from "../../_lib/booking";
 
-const ACCENT = "#1A3A6E";
+const ACCENT = "#0095B3";
 
 export const metadata: Metadata = {
   title: "Pricing: Setup fee + monthly plan. All AI calls included.",

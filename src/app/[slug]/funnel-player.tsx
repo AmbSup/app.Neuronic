@@ -110,7 +110,7 @@ function cssVal(val: string | undefined, fallback: string | undefined): string |
 const sizeMap: Record<string, string> = { sm: "0.75rem", md: "0.875rem", lg: "1.125rem", xl: "1.5rem" };
 const headlineSizeMap: Record<string, string> = { sm: "0.875rem", md: "1.125rem", lg: "1.5rem", xl: "2rem" };
 const fontVarMap: Record<string, string> = {
-  newsreader: "var(--font-newsreader)", manrope: "var(--font-manrope)",
+  newsreader: "var(--font-exo-2)", manrope: "var(--font-ibm-plex-sans)",
   syne: "var(--font-syne)", inter: "var(--font-inter)",
   playfair: "var(--font-playfair)", montserrat: "var(--font-montserrat)",
   bebas: "var(--font-bebas)",
@@ -227,7 +227,7 @@ type FunnelPage = {
 type FunnelBranding = { primary_color: string; button_text_color: string; logo_url?: string; font_pair?: string; bg_color?: string; bg_gradient?: string; content_width?: string; privacy_policy_url?: string; imprint_url?: string; [key: string]: unknown };
 
 const fontFamilyMap: Record<string, { headline: string; body: string }> = {
-  default: { headline: "var(--font-newsreader), serif", body: "var(--font-manrope), sans-serif" },
+  default: { headline: "var(--font-exo-2), sans-serif", body: "var(--font-ibm-plex-sans), sans-serif" },
   "syne-inter": { headline: "var(--font-syne), sans-serif", body: "var(--font-inter), sans-serif" },
   "playfair-montserrat": { headline: "var(--font-playfair), serif", body: "var(--font-montserrat), sans-serif" },
   "bebas-inter": { headline: "var(--font-bebas), sans-serif", body: "var(--font-inter), sans-serif" },

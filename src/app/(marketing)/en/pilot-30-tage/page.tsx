@@ -15,7 +15,7 @@ import { PageViewBeacon } from "../../_components/page-view-beacon";
 import { BRAND_COLOR } from "../../_lib/brand";
 import { BOOKING_URL } from "../../_lib/booking";
 
-const ACCENT = "#4338CA";
+const ACCENT = "#0095B3";
 
 export const metadata: Metadata = {
   title: "AI Pilot in 30 Days: From Use Case to Business Case",
@@ -46,7 +46,7 @@ export default function PilotPageEn() {
   const midCtaItems = tList(lang, "pilot.mid_cta.items");
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30">
+    <div className="min-h-screen bg-surface">
       <PageViewBeacon slug="en/pilot-30-tage" />
       <MarketingNav lang={lang} />
       <main>
@@ -96,7 +96,7 @@ export default function PilotPageEn() {
           >
             {t(lang, "pilot.tech.eyebrow")}
           </p>
-          <h2 className="font-headline text-3xl sm:text-4xl italic text-slate-900 leading-tight mb-4 max-w-2xl mx-auto">
+          <h2 className="mx-auto mb-4 max-w-2xl font-headline text-3xl font-semibold leading-tight text-on-surface sm:text-4xl">
             {t(lang, "pilot.tech.headline")}
           </h2>
           <p className="font-body text-slate-600 max-w-2xl mx-auto text-sm mb-6">
@@ -127,7 +127,7 @@ export default function PilotPageEn() {
           >
             {t(lang, "pilot.mid_cta.eyebrow")}
           </p>
-          <h2 className="font-headline text-3xl sm:text-4xl italic text-slate-900 leading-tight mb-5">
+          <h2 className="mb-5 font-headline text-3xl font-semibold leading-tight text-on-surface sm:text-4xl">
             {t(lang, "pilot.mid_cta.headline")}
           </h2>
           <p className="font-body text-slate-600 leading-relaxed mb-6">
@@ -156,7 +156,7 @@ export default function PilotPageEn() {
               {t(lang, "pilot.mid_cta.cta")}
             </a>
           </div>
-          <p className="font-headline italic text-lg text-slate-700 mt-6">
+          <p className="mt-6 font-headline text-lg font-semibold text-on-surface-variant">
             {t(lang, "pilot.mid_cta.tagline")}
           </p>
         </section>

@@ -1,28 +1,24 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { t } from "../_lib/t";
-import { BRAND_COLOR } from "../_lib/brand";
+import { t, tList } from "../_lib/t";
 import { MarketingNav } from "../_components/marketing-nav";
-import { Hero } from "../_components/hero";
-import { MetricCard } from "../_components/metric-card";
-import { PainList } from "../_components/pain-list";
-import { HowItWorks } from "../_components/how-it-works";
-import { BenefitGrid } from "../_components/benefit-grid";
-import { Checklist } from "../_components/checklist";
 import { CTAFooter } from "../_components/cta-footer";
 import { MarketingFooter } from "../_components/marketing-footer";
 import { BOOKING_URL } from "../_lib/booking";
 
-// Petrol/Teal — eigenständiger Ton für Robotik/Industrie, noch nicht belegt
-// (Navy/Amber/Rust/Tannengrün/Indigo sind schon vergeben, siehe andere Pages).
-const ACCENT = "#0F4C5C";
+// Navy — matcht die Pitch-Deck-Vorlage (dunkle Header-Balken + Callout-Boxen).
+// Eigenständig von den anderen Marketing-Pages, siehe Kommentare dort für
+// bereits vergebene Töne (Sales/Home Navy #1A3A6E ist ein anderer Ton als
+// dieses tiefere Deck-Navy).
+const NAVY = "#0B2A5C";
 
 
 // Eigenständige Pilot-Pitch-Seite für einen konkreten Robotik-Use-Case
 // (Oberflächenprüfung lackierter Kunststoff-Teile in der Automobil-Produktion).
-// Kein Bezug zum Kern-Produkt (AI-Call-Funnels) — analog zu /aria: eigene
-// Positionierung, eigener Akzentton, eigenes CTA-Ziel (Pilot-Rahmen-Call statt
-// Funnel-Demo).
+// Layout repliziert bewusst die 2-Slide-Pitch-Deck-Vorlage 1:1 (Navy-Header-
+// Balken, 3-Spalten-Pfeil-Flow, Prozess/Tech/Pilot-Callouts) statt der
+// generischen Marketing-Component-Bibliothek — der Kunde kennt diese Optik
+// bereits aus dem Deck. Texte kommen aus dict["robot"]["deck"] (1:1-Übernahme).
 
 export const metadata: Metadata = {
   title: "Humanoid Surface Quality Worker — Oberflächenprüfung für die Automobil-Produktion",
@@ -47,80 +43,196 @@ export const metadata: Metadata = {
   },
 };
 
+function NavyBar({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="w-full py-5 px-6" style={{ backgroundColor: NAVY }}>
+      <div className="mx-auto max-w-6xl">
+        <h2 className="font-body text-lg sm:text-xl font-bold text-white">{children}</h2>
+      </div>
+    </div>
+  );
+}
+
+function ColumnHeading({ children }: { children: React.ReactNode }) {
+  return (
+    <h3 className="font-body text-base font-bold text-slate-900 mb-2 pb-1.5 border-b-2 inline-block" style={{ borderColor: NAVY }}>
+      {children}
+    </h3>
+  );
+}
+
+function ArrowSeparator() {
+  return (
+    <div className="hidden md:flex items-center justify-center px-1" aria-hidden>
+      <span className="text-2xl" style={{ color: NAVY }}>▶</span>
+    </div>
+  );
+}
+
+function DarkBox({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="rounded-lg p-5 text-white" style={{ backgroundColor: NAVY }}>
+      {children}
+    </div>
+  );
+}
+
 export default function RobotPage() {
   const lang = "de" as const;
+
+  const produktionsgroesse = tList(lang, "robot.deck.produktionsgroesse");
+  const pruefaufwand = tList(lang, "robot.deck.pruefaufwand");
+  const prozess = tList(lang, "robot.deck.prozess");
+  const technologie = tList(lang, "robot.deck.technologie");
+  const pilotOffline = tList(lang, "robot.deck.pilot_offline");
+  const pilotUmfang = tList(lang, "robot.deck.pilot_umfang");
 
   return (
     <div className="min-h-screen bg-background">
       <MarketingNav lang={lang} />
       <main>
-        <Hero
-          lang={lang}
-          eyebrowKey="robot.eyebrow"
-          headlineKey="robot.headline"
-          headlineAccentKey="robot.headline_accent"
-          subKey="robot.sub"
-          primaryCtaKey="robot.primary_cta"
-          primaryHref={BOOKING_URL}
-          secondaryCtaKey="robot.secondary_cta"
-          secondaryHref="#prozess"
-          accentColor={ACCENT}
-          photo={{
-            src: "/marketing/lack_4.jpg",
-            alt: "Zwei Mitarbeiter prüfen und polieren lackierte Stoßfänger von Hand an Prüfstationen",
-            slogan: "Heute: manuelle Sichtprüfung, Bauteil für Bauteil.",
-            priority: true,
-          }}
-        />
+        {/* Slide 1 */}
+        <section className="mb-16">
+          <NavyBar>{t(lang, "robot.deck.slide1_title")}</NavyBar>
 
-        <MetricCard
-          lang={lang}
-          labelKey="robot.metric.label"
-          valueKey="robot.metric.value"
-          afterKey="robot.metric.after"
-          noteKey="robot.metric.note"
-          color={ACCENT}
-        />
+          <div className="mx-auto max-w-6xl px-6 pt-8">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-12">
+              <div className="relative aspect-[4/3] overflow-hidden rounded-xl shadow-md">
+                <Image
+                  src="/marketing/robot-lack-manuell.jpg"
+                  alt="Mitarbeiter prüfen lackierte Stoßfänger von Hand an der Produktionslinie"
+                  fill
+                  sizes="(max-width: 640px) 100vw, 33vw"
+                  className="object-cover"
+                  priority
+                />
+              </div>
+              <div className="relative aspect-[4/3] overflow-hidden rounded-xl shadow-md">
+                <Image
+                  src="/marketing/lack_4.jpg"
+                  alt="Zwei Mitarbeiter prüfen und polieren lackierte Stoßfänger von Hand an Prüfstationen"
+                  fill
+                  sizes="(max-width: 640px) 100vw, 33vw"
+                  className="object-cover"
+                />
+              </div>
+              <div className="relative aspect-[4/3] overflow-hidden rounded-xl shadow-md">
+                <Image
+                  src="/marketing/robots_3.jpg"
+                  alt="Zwei humanoide Roboter prüfen und bearbeiten lackierte Stoßfänger an derselben Produktionslinie"
+                  fill
+                  sizes="(max-width: 640px) 100vw, 33vw"
+                  className="object-cover"
+                />
+              </div>
+            </div>
 
-        <PainList lang={lang} sectionKey="robot.pain" accentColor={ACCENT} />
+            <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr_auto_1fr] gap-6 items-start">
+              <div>
+                <ColumnHeading>{t(lang, "robot.deck.ist_stand_label")}</ColumnHeading>
+                <p className="font-body text-sm font-semibold text-slate-900 mb-1">
+                  {t(lang, "robot.deck.produktionsgroesse_label")}
+                </p>
+                <ul className="space-y-0.5">
+                  {produktionsgroesse.map((item, i) => (
+                    <li key={i} className="font-body text-sm text-slate-700">
+                      {i === 0 ? <>- {item}</> : <span className="pl-3">{item}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
 
-        <section className="mx-auto max-w-5xl px-6 py-8">
-          <p
-            className="mb-4 text-center font-label text-[15.6px] font-bold uppercase tracking-widest"
-            style={{ color: BRAND_COLOR }}
-          >
-            {t(lang, "robot.solution.eyebrow")}
-          </p>
-          <div className="relative overflow-hidden rounded-3xl shadow-[0_24px_60px_-28px_rgba(15,23,42,0.42)]">
-            <Image
-              src="/marketing/robots_3.jpg"
-              alt="Zwei humanoide Roboter prüfen und bearbeiten lackierte Stoßfänger an derselben Produktionslinie"
-              width={1200}
-              height={896}
-              className="w-full h-auto object-cover"
-              priority={false}
-            />
-            <div
-              aria-hidden
-              className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent"
-            />
-            <p className="absolute inset-x-0 bottom-6 px-6 text-center font-headline italic text-xl leading-snug text-white drop-shadow-md sm:bottom-8 sm:px-12 sm:text-2xl">
-              {t(lang, "robot.solution_claim")}
-            </p>
+              <ArrowSeparator />
+
+              <div>
+                <ColumnHeading>{t(lang, "robot.deck.pruefaufwand_label")}</ColumnHeading>
+                <ul className="space-y-0.5">
+                  {pruefaufwand.map((item, i) => (
+                    <li key={i} className="font-body text-sm text-slate-700">{item}</li>
+                  ))}
+                </ul>
+              </div>
+
+              <ArrowSeparator />
+
+              <div>
+                <ColumnHeading>{t(lang, "robot.deck.neue_loesung_label")}</ColumnHeading>
+                <p className="font-body text-base font-bold" style={{ color: NAVY }}>
+                  {t(lang, "robot.deck.neue_loesung")}
+                </p>
+              </div>
+            </div>
           </div>
         </section>
 
-        <div id="prozess">
-          <HowItWorks lang={lang} sectionKey="robot.process" accentColor={ACCENT} />
-        </div>
+        {/* Slide 2 */}
+        <section className="mb-16">
+          <NavyBar>{t(lang, "robot.deck.slide2_title")}</NavyBar>
 
-        <BenefitGrid lang={lang} sectionKey="robot.tech" accentColor={ACCENT} />
+          <div className="mx-auto max-w-6xl px-6 pt-8">
+            <div className="grid grid-cols-1 md:grid-cols-[200px_1fr_1fr] gap-8">
+              <div className="mx-auto md:mx-0">
+                <Image
+                  src="/marketing/robot-humanoid.jpg"
+                  alt="Humanoider Roboter für die Oberflächenprüfung lackierter Bauteile"
+                  width={200}
+                  height={618}
+                  className="h-auto w-40 sm:w-48 object-contain"
+                />
+              </div>
 
-        <Checklist lang={lang} sectionKey="robot.pilot_benefits" accentColor={ACCENT} columns={2} />
+              <div>
+                <ColumnHeading>{t(lang, "robot.deck.prozess_label")}</ColumnHeading>
+                <ul className="space-y-1.5 mb-6">
+                  {prozess.map((step, i) => (
+                    <li key={i} className="font-body text-sm text-slate-700 flex gap-2">
+                      <span style={{ color: NAVY }}>→</span>
+                      <span>{step}</span>
+                    </li>
+                  ))}
+                </ul>
 
-        <Checklist lang={lang} sectionKey="robot.scope" accentColor={ACCENT} columns={1} />
+                <ColumnHeading>{t(lang, "robot.deck.technologie_label")}</ColumnHeading>
+                <DarkBox>
+                  <ul className="space-y-2">
+                    {technologie.map((item, i) => (
+                      <li key={i} className="font-body text-sm leading-snug flex gap-2">
+                        <span className="opacity-70" aria-hidden>•</span>
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </DarkBox>
+              </div>
 
-        <CTAFooter lang={lang} sectionKey="robot.final_cta" accentColor={ACCENT} href={BOOKING_URL} />
+              <div>
+                <ColumnHeading>{t(lang, "robot.deck.pilot_offline_label")}</ColumnHeading>
+                <ul className="space-y-1.5 mb-6">
+                  {pilotOffline.map((item, i) => (
+                    <li key={i} className="font-body text-sm text-slate-700 flex gap-2">
+                      <span style={{ color: NAVY }} aria-hidden>▪</span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <ColumnHeading>{t(lang, "robot.deck.pilot_umfang_label")}</ColumnHeading>
+                <DarkBox>
+                  <ul className="space-y-2">
+                    {pilotUmfang.map((item, i) => (
+                      <li key={i} className="font-body text-sm leading-snug flex gap-2">
+                        <span className="opacity-70" aria-hidden>•</span>
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </DarkBox>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <CTAFooter lang={lang} sectionKey="robot.final_cta" accentColor={NAVY} href={BOOKING_URL} />
       </main>
       <MarketingFooter lang={lang} />
     </div>

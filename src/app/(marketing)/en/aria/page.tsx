@@ -12,7 +12,7 @@ import { MarketingFooter } from "../../_components/marketing-footer";
 import { ColorBlock } from "../../_components/color-block";
 import { AriaGraphIllustration } from "../../_components/aria-graph-illustration";
 
-const ACCENT = "#1f5c3d";
+const ACCENT = "#7257E8";
 
 // ARIA is existing product code outside this repo — this page is pure
 // marketing linking to the live demo, no backend of its own here.

@@ -5,36 +5,36 @@
 
 @theme inline {
   /* Design System Colors */
-  --color-primary:                    #9a442d;
-  --color-primary-dim:                #8b3923;
-  --color-primary-container:          #ffdbd2;
-  --color-primary-fixed:              #ffdbd2;
-  --color-primary-fixed-dim:          #ffc8ba;
-  --color-on-primary:                 #fff6f4;
-  --color-on-primary-container:       #8a3822;
-  --color-on-primary-fixed:           #722612;
-  --color-on-primary-fixed-variant:   #97412b;
-  --color-inverse-primary:            #f68b6f;
+  --color-primary:                    #0095b3;
+  --color-primary-dim:                #006b80;
+  --color-primary-container:          #d9f3f7;
+  --color-primary-fixed:              #d9f3f7;
+  --color-primary-fixed-dim:          #bce9ef;
+  --color-on-primary:                 #ffffff;
+  --color-on-primary-container:       #00566a;
+  --color-on-primary-fixed:           #003f4e;
+  --color-on-primary-fixed-variant:   #006b80;
+  --color-inverse-primary:            #70d8e8;
 
-  --color-secondary:                  #5e5f5f;
-  --color-secondary-dim:              #525353;
-  --color-secondary-container:        #e3e2e2;
-  --color-secondary-fixed:            #e3e2e2;
-  --color-secondary-fixed-dim:        #d5d4d4;
-  --color-on-secondary:               #faf8f8;
-  --color-on-secondary-container:     #515252;
-  --color-on-secondary-fixed:         #3f3f40;
-  --color-on-secondary-fixed-variant: #5b5b5c;
+  --color-secondary:                  #3f4b55;
+  --color-secondary-dim:              #303c45;
+  --color-secondary-container:        #e7eef0;
+  --color-secondary-fixed:            #e7eef0;
+  --color-secondary-fixed-dim:        #dce5e8;
+  --color-on-secondary:               #ffffff;
+  --color-on-secondary-container:     #303c45;
+  --color-on-secondary-fixed:         #101820;
+  --color-on-secondary-fixed-variant: #3f4b55;
 
-  --color-tertiary:                   #7b555c;
-  --color-tertiary-dim:               #6e4951;
-  --color-tertiary-container:         #fdcad3;
-  --color-tertiary-fixed:             #fdcad3;
-  --color-tertiary-fixed-dim:         #eebdc6;
-  --color-on-tertiary:                #fff7f7;
-  --color-on-tertiary-container:      #654148;
-  --color-on-tertiary-fixed:          #4f2f36;
-  --color-on-tertiary-fixed-variant:  #6f4a52;
+  --color-tertiary:                   #7257e8;
+  --color-tertiary-dim:               #5b42c8;
+  --color-tertiary-container:         #eeeafd;
+  --color-tertiary-fixed:             #eeeafd;
+  --color-tertiary-fixed-dim:         #ded7fa;
+  --color-on-tertiary:                #ffffff;
+  --color-on-tertiary-container:      #3f2b9a;
+  --color-on-tertiary-fixed:          #2f1d7a;
+  --color-on-tertiary-fixed-variant:  #5b42c8;
 
   --color-error:                      #9f403d;
   --color-error-dim:                  #4e0309;
@@ -42,33 +42,36 @@
   --color-on-error:                   #fff7f6;
   --color-on-error-container:         #752121;
 
-  --color-background:                 #f9f9f8;
-  --color-surface:                    #f9f9f8;
-  --color-surface-bright:             #f9f9f8;
-  --color-surface-dim:                #d4dcda;
-  --color-surface-tint:               #9a442d;
-  --color-surface-variant:            #dde4e3;
+  --color-background:                 #f5f9fa;
+  --color-surface:                    #f5f9fa;
+  --color-surface-bright:             #ffffff;
+  --color-surface-dim:                #dce5e8;
+  --color-surface-tint:               #0095b3;
+  --color-surface-variant:            #e7eef0;
   --color-surface-container-lowest:   #ffffff;
-  --color-surface-container-low:      #f2f4f3;
-  --color-surface-container:          #ebeeed;
-  --color-surface-container-high:     #e4e9e8;
-  --color-surface-container-highest:  #dde4e3;
+  --color-surface-container-low:      #f5f9fa;
+  --color-surface-container:          #edf3f5;
+  --color-surface-container-high:     #e7eef0;
+  --color-surface-container-highest:  #dce5e8;
 
-  --color-on-surface:                 #2d3433;
-  --color-on-surface-variant:         #5a6060;
-  --color-on-background:              #2d3433;
+  --color-on-surface:                 #101820;
+  --color-on-surface-variant:         #3f4b55;
+  --color-on-background:              #101820;
 
-  --color-outline:                    #757c7b;
-  --color-outline-variant:            #adb3b2;
+  --color-outline:                    #71808c;
+  --color-outline-variant:            #dce5e8;
 
-  --color-inverse-surface:            #0c0f0e;
-  --color-inverse-on-surface:         #9c9d9c;
+  --color-inverse-surface:            #0a1a1f;
+  --color-inverse-on-surface:         #e7eef0;
 
   /* Fonts */
-  --font-headline: var(--font-newsreader);
-  --font-body:     var(--font-manrope);
-  --font-label:    var(--font-manrope);
-  --font-sans:     var(--font-manrope);
+  --font-headline: var(--font-exo-2), sans-serif;
+  --font-body:     var(--font-ibm-plex-sans), sans-serif;
+  --font-label:    var(--font-ibm-plex-sans), sans-serif;
+  --font-sans:     var(--font-ibm-plex-sans), sans-serif;
+  /* Compatibility aliases migrate previously stored funnel typography. */
+  --font-newsreader: var(--font-exo-2);
+  --font-manrope: var(--font-ibm-plex-sans);
 
   /* Font sizes — scaled up for readability */
   --text-xs:   0.8125rem; /* 13px (was 12px) */
@@ -80,7 +83,7 @@
   --radius-sm:   0.25rem;
   --radius:      0.25rem;
   --radius-lg:   1rem;
-  --radius-xl:   1.5rem;
+  --radius-xl:   0.75rem;
   --radius-full: 9999px;
 }
 
@@ -91,20 +94,22 @@
   body {
     @apply bg-surface text-on-surface font-body antialiased;
     min-height: 100dvh;
+    font-synthesis: none;
   }
   h1, h2, h3 {
     @apply font-headline;
+    color: var(--color-on-surface);
+    font-weight: 600;
   }
+  ::selection { background: #bce9ef; color: #101820; }
+  :focus-visible { outline-color: #0095b3; }
 }
 
-/* Grid Background Pattern */
-.grid-pattern {
-  background-image:
-    linear-gradient(to right, #adb3b2 1px, transparent 1px),
-    linear-gradient(to bottom, #adb3b2 1px, transparent 1px);
-  background-size: 40px 40px;
-  opacity: 0.08;
-}
+/* Neuronic display type is upright Exo 2. This intentionally neutralizes
+   legacy editorial italic utilities across all existing surfaces. */
+.font-headline { font-style: normal !important; }
+
+* { scrollbar-color: #a8dce5 #f5f9fa; }
 
 /* Material Icons */
 .material-symbols-outlined {

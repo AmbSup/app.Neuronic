@@ -38,7 +38,7 @@ export function Hero({
   primaryHref,
   secondaryCtaKey,
   secondaryHref,
-  accentColor = "#1A3A6E",
+  accentColor = BRAND_COLOR,
   photo,
   proofItems = [],
   showEyebrow = true,
@@ -57,12 +57,12 @@ export function Hero({
           {eyebrow}
         </p>
       )}
-      <h1 className="font-headline text-[clamp(2.75rem,6vw,5.25rem)] font-medium leading-[0.98] tracking-[-0.03em] text-slate-950 mb-6 text-balance">
+      <h1 className="mb-6 font-headline text-[clamp(2.75rem,6vw,5.25rem)] font-semibold leading-[1.02] tracking-[-0.025em] text-[#101820] text-balance">
         {headline}
         {accent && (
           <>
             <br />
-            <span className="italic" style={{ color: accentColor }}>{accent}</span>
+            <span style={{ color: accentColor }}>{accent}</span>
           </>
         )}
       </h1>
@@ -80,7 +80,7 @@ export function Hero({
       >
         <Link
           href={primaryHref}
-          className="inline-flex min-h-12 items-center rounded-xl bg-slate-950 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
+          className="inline-flex min-h-12 items-center rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
         >
           {primaryLabel}
         </Link>

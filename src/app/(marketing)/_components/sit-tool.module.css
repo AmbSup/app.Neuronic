@@ -169,7 +169,7 @@
 .proofItem {
   background: var(--paper);
   border: 1px solid var(--border-soft);
-  border-left: 3px solid var(--accent);
+  border-left: 1px solid var(--accent);
   border-radius: 3px;
   padding: 12px 14px;
   display: flex;
