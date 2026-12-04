@@ -65,10 +65,10 @@
   --color-inverse-on-surface:         #9c9d9c;
 
   /* Fonts */
-  --font-headline: "Newsreader", serif;
-  --font-body:     "Manrope", sans-serif;
-  --font-label:    "Manrope", sans-serif;
-  --font-sans:     "Manrope", sans-serif;
+  --font-headline: var(--font-newsreader);
+  --font-body:     var(--font-manrope);
+  --font-label:    var(--font-manrope);
+  --font-sans:     var(--font-manrope);
 
   /* Font sizes — scaled up for readability */
   --text-xs:   0.8125rem; /* 13px (was 12px) */
