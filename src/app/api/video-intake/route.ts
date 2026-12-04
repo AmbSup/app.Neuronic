@@ -1,10 +1,11 @@
-import { PutObjectCommand } from "@aws-sdk/client-s3";
+import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getVideoR2Bucket, getVideoR2Client } from "@/lib/video-intake/r2";
 import { getVideoToolSession, videoToolRequest } from "@/lib/video-intake/supabase";
+import { sendEmail } from "@/lib/email/smtp";
 
 export const runtime = "nodejs";
 
@@ -34,7 +35,12 @@ const completeSchema = z.object({
   uploads: z.array(z.object({ key: z.string().min(1).max(500), label: z.string().min(1).max(180) })).min(1).max(MAX_FILES),
 });
 
-type CompletionPayload = { projectId: string; keys: string[]; expiresAt: number };
+type CompletionPayload = {
+  projectId: string;
+  keys: string[];
+  expiresAt: number;
+  customer: { name: string; email: string; phone: string };
+};
 
 function signingSecret() {
   const secret = process.env.VIDEO_INTAKE_SIGNING_SECRET;
@@ -112,7 +118,12 @@ export async function POST(request: Request) {
       return { url, key, label };
     }));
 
-    const completionToken = signCompletion({ projectId, keys: uploads.map((upload) => upload.key), expiresAt: Date.now() + 60 * 60 * 1000 });
+    const completionToken = signCompletion({
+      projectId,
+      keys: uploads.map((upload) => upload.key),
+      expiresAt: Date.now() + 60 * 60 * 1000,
+      customer: { name: body.name, email: body.email, phone: body.phone },
+    });
     return NextResponse.json({ projectId, uploads, completionToken });
   } catch (error) {
     if (error instanceof z.ZodError) {
@@ -148,5 +159,70 @@ async function completeUpload(raw: unknown) {
       kind: "video",
     }))),
   });
+
+  // Notification is best-effort -- a broken/misconfigured mailbox must never fail the upload
+  // itself, the customer's files are already safely in R2 + the DB by this point.
+  try {
+    await notifyUpload(ticket.customer, body.projectId, body.uploads);
+  } catch (err) {
+    console.error("[video-intake] Upload-Benachrichtigung fehlgeschlagen:", err);
+  }
+
   return NextResponse.json({ ok: true, projectId: body.projectId });
+}
+
+async function notifyUpload(
+  customer: CompletionPayload["customer"],
+  projectId: string,
+  uploads: Array<{ key: string; label: string }>,
+) {
+  const notifyTo = process.env.VIDEO_INTAKE_NOTIFY_EMAIL;
+  if (!notifyTo) return;
+
+  const r2 = getVideoR2Client();
+  const bucket = getVideoR2Bucket();
+  const fileLinks = await Promise.all(uploads.map(async (upload) => {
+    const url = await getSignedUrl(r2, new GetObjectCommand({ Bucket: bucket, Key: upload.key }), {
+      expiresIn: 7 * 24 * 60 * 60, // 7 Tage -- SigV4-Maximum für presigned URLs
+    });
+    return { label: upload.label, url };
+  }));
+
+  const dashboardUrl = `https://video-tool-web-theta.vercel.app/dashboard/${projectId}`;
+  const lines = [
+    `Neuer Video-Upload über app.neuronic-automation.ai/video`,
+    ``,
+    `Name: ${customer.name}`,
+    `E-Mail: ${customer.email}`,
+    `Telefon: ${customer.phone}`,
+    ``,
+    `Projekt im Dashboard: ${dashboardUrl}`,
+    ``,
+    `Dateien (Links 7 Tage gültig):`,
+    ...fileLinks.map((f) => `- ${f.label}: ${f.url}`),
+  ];
+  const html = [
+    `<p>Neuer Video-Upload über app.neuronic-automation.ai/video</p>`,
+    `<p><b>Name:</b> ${escapeHtml(customer.name)}<br>`,
+    `<b>E-Mail:</b> ${escapeHtml(customer.email)}<br>`,
+    `<b>Telefon:</b> ${escapeHtml(customer.phone)}</p>`,
+    `<p><a href="${dashboardUrl}">Projekt im Dashboard öffnen</a></p>`,
+    `<p><b>Dateien (Links 7 Tage gültig):</b></p>`,
+    `<ul>${fileLinks.map((f) => `<li><a href="${f.url}">${escapeHtml(f.label)}</a></li>`).join("")}</ul>`,
+  ].join("\n");
+
+  await sendEmail({
+    to: notifyTo,
+    subject: `Neuer Video-Upload: ${customer.name}`,
+    text: lines.join("\n"),
+    html,
+  });
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }

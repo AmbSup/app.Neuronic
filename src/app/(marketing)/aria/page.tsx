@@ -14,7 +14,7 @@ import { AriaGraphIllustration } from "../_components/aria-graph-illustration";
 
 // Dunkles Tannengrün — eigenständiger Ton, noch nicht belegt (Home/Sales Navy,
 // Recruiting Grün #0E7C66, KMU Amber, Wissen Rust sind schon vergeben).
-const ACCENT = "#1f5c3d";
+const ACCENT = "#7257E8";
 
 // ARIA ist bestehender Produkt-Code außerhalb dieses Repos — diese Seite ist
 // reines Marketing mit Link zur Live-Demo, kein eigenes Backend hier.

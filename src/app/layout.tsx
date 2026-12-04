@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 // Schriften lokal (Fontsource) statt next/font/google — siehe fonts.css.
-import "@fontsource-variable/manrope/wght.css";
-import "@fontsource-variable/newsreader/wght.css";
-import "@fontsource-variable/newsreader/wght-italic.css";
+import "@fontsource-variable/ibm-plex-sans/wght.css";
+import "@fontsource-variable/exo-2/wght.css";
 import "@fontsource-variable/syne/wght.css";
 import "@fontsource-variable/inter/wght.css";
 import "@fontsource-variable/playfair-display/wght.css";

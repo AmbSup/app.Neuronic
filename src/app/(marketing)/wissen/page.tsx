@@ -19,7 +19,7 @@ import { BOOKING_URL } from "../_lib/booking";
 // Tertiary-Ton aus dem Claude-Design-System (globals.css) — eigenständige,
 // aber zur warmen Rust/Cream-Palette passende Farbe für Wissensmanagement-
 // Positioning. KMU-Page belegt bereits Amber, Sales/Recruiting Navy.
-const ACCENT = "#7b555c";
+const ACCENT = "#0095B3";
 
 export const metadata: Metadata = {
   title: "KI-Wissensmanagement: Profile & Dokumente sofort finden (RAG + GraphRAG)",
@@ -48,7 +48,7 @@ export default function WissenPage() {
   const lang = "de" as const;
 
   return (
-    <div className="min-h-screen bg-[#fbfaf8]">
+    <div className="min-h-screen bg-surface">
       <PageViewBeacon slug="wissen" />
       <MarketingNav lang={lang} />
       <main>

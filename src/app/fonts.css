@@ -6,8 +6,12 @@
    funktionieren. */
 
 :root {
-  --font-manrope: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-newsreader: "Newsreader Variable", ui-serif, Georgia, serif;
+  /* Markenschriften: Exo 2 (Headlines), IBM Plex Sans (Text). */
+  --font-exo-2: "Exo 2 Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-ibm-plex-sans: "IBM Plex Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  /* Alte Namen als Aliase: gespeicherte Funnel-Typografie nutzt sie noch. */
+  --font-newsreader: var(--font-exo-2);
+  --font-manrope: var(--font-ibm-plex-sans);
   --font-syne: "Syne Variable", ui-sans-serif, system-ui, sans-serif;
   --font-inter: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-playfair: "Playfair Display Variable", ui-serif, Georgia, serif;

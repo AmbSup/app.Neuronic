@@ -13,7 +13,7 @@ import { MarketingFooter } from "../../_components/marketing-footer";
 import { StickyCTABar } from "../../_components/sticky-cta-bar";
 import { BOOKING_URL } from "../../_lib/booking";
 
-const SALES_COLOR = "#1A3A6E";
+const SALES_COLOR = "#0095B3";
 
 export const metadata: Metadata = {
   title: "For Sales: AI calls your lead in 30 seconds",

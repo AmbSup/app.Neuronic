@@ -15,7 +15,7 @@ import { WissenSearchIllustration } from "../../_components/wissen-search-illust
 import { PageViewBeacon } from "../../_components/page-view-beacon";
 import { BOOKING_URL } from "../../_lib/booking";
 
-const ACCENT = "#7b555c";
+const ACCENT = "#0095B3";
 
 export const metadata: Metadata = {
   title: "AI Knowledge Management: Find Profiles & Documents Instantly (RAG + GraphRAG)",

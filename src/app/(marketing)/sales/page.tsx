@@ -13,7 +13,7 @@ import { MarketingFooter } from "../_components/marketing-footer";
 import { StickyCTABar } from "../_components/sticky-cta-bar";
 import { BOOKING_URL } from "../_lib/booking";
 
-const SALES_COLOR = "#1A3A6E";
+const SALES_COLOR = "#0095B3";
 
 export const metadata: Metadata = {
   title: { absolute: "KI-Telefonassistent für den Vertrieb – ruft jeden Lead in 30 Sekunden zurück | Neuronic" },
@@ -47,7 +47,7 @@ export default function SalesPage() {
   const lang = "de" as const;
 
   return (
-    <div className="min-h-screen bg-[#f8fafc]">
+    <div className="min-h-screen bg-surface">
       <MarketingNav lang={lang} />
       <main>
         <Hero

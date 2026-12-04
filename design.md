@@ -1,5 +1,25 @@
 
-# Design System – KI Recruiting Automation Platform
+# Design System – Neuronic Automation
+
+> Stand 2026-09-07: Diese Brand-Regeln ersetzen die frühere
+> Terrakotta-/Editorial-Welt vollständig. Quelle ist `D:\Dev\VideoTool\frame.md`.
+
+## Verbindliche Brand-Basis
+
+- Canvas `#F5F9FA`, Karten `#FFFFFF`, Border `#DCE5E8`
+- Headlines `#101820`, Body `#3F4B55`, Muted `#71808C`
+- Primärfarbe `#0095B3`, Hover/Aktiv `#006B80`, Tint `#D9F3F7`
+- KI-Akzent `#7257E8` nur für ausdrücklich KI-markierte Momente
+- Display: Exo 2, 600, aufrecht; Copy und Daten: IBM Plex Sans, 400–600
+- Kartenradius 12px; Tiefe durch Border oder weichen Schatten, nicht durch Glow
+- Keine zusätzlichen Seiten-Akzentfarben; der Logo-Bumper bleibt die Dark-Ausnahme
+
+Die zentrale Implementierung in `src/app/globals.css` und `src/app/layout.tsx`
+gilt für Marketing-, Auth- und Operator-Seiten.
+
+---
+
+# Archiv: vorheriges Design System
 
 ## Designsprache
 Editorial, modern, minimal. Inspiriert von Studio-Ästhetik.

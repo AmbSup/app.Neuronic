@@ -12,7 +12,7 @@ import { DogfoodCTA } from "../_components/dogfood-cta";
 import { ProductPath } from "../_components/product-path";
 import { BOOKING_URL } from "../_lib/booking";
 
-const ACCENT = "#B45309"; // amber-700 — warmer Erdton für KMU-Positioning
+const ACCENT = "#0095B3";
 
 export const metadata: Metadata = {
   title: "Softwarelösungen für KMUs: KI übernimmt die Bürokratie",
@@ -41,7 +41,7 @@ export default function KmuPage() {
   const lang = "de" as const;
 
   return (
-    <div className="min-h-screen bg-[#fbfaf7]">
+    <div className="min-h-screen bg-surface">
       <PageViewBeacon slug="kmu" />
       <MarketingNav lang={lang} />
       <main>

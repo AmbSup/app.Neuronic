@@ -10,7 +10,7 @@ import { MarketingFooter } from "../../_components/marketing-footer";
 import { PageViewBeacon } from "../../_components/page-view-beacon";
 import { BOOKING_URL } from "../../_lib/booking";
 
-const ACCENT = "#B45309"; // amber-700 — warm earth tone for the SMB positioning
+const ACCENT = "#0095B3";
 
 export const metadata: Metadata = {
   title: "Software Solutions for SMBs: AI Takes Over the Paperwork",
