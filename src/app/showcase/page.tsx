@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { BundleCard } from "@/components/showcase/bundle-card";
+import { SpeedToLead } from "@/components/showcase/speed-to-lead";
 
 // Public Showcase-Page mit allen aktiven Funnels als Bundles. Besucher kann
 // jeden Funnel öffnen + per Audio-Feedback eine Mic-Aufnahme abgeben.
@@ -202,6 +203,8 @@ export async function ShowcasePageInner({ lang }: { lang: "de" | "en" }) {
             {c.lang_switch}
           </a>
         </header>
+
+        {lang === "de" && <SpeedToLead />}
 
         {bundles.length === 0 ? (
           <p className="text-center text-slate-500">{c.empty}</p>
