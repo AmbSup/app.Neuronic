@@ -11,6 +11,7 @@ import { ICPGrid } from "../_components/icp-grid";
 import { CTAFooter } from "../_components/cta-footer";
 import { MarketingFooter } from "../_components/marketing-footer";
 import { StickyCTABar } from "../_components/sticky-cta-bar";
+import { SpeedToLead } from "@/components/showcase/speed-to-lead";
 import { BOOKING_URL } from "../_lib/booking";
 
 const SALES_COLOR = "#0095B3";
@@ -79,6 +80,9 @@ export default function SalesPage() {
           noteKey="sales.metric.note"
           color={SALES_COLOR}
         />
+        <div className="mx-auto max-w-6xl px-6 pt-4">
+          <SpeedToLead />
+        </div>
         <PainList lang={lang} sectionKey="sales.pain" accentColor={SALES_COLOR} />
         <HowItWorks lang={lang} sectionKey="sales.how" accentColor={SALES_COLOR} />
         <div id="dogfood">
