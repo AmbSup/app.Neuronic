@@ -1,4 +1,4 @@
-import { after, NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { sendEmail } from "@/lib/email/smtp";
 
@@ -9,8 +9,9 @@ export const maxDuration = 30;
 // Anmeldung für das Case-Seminar auf /CaseStudy.
 // Speichert in public.kurs_anmeldungen (Service-Role, Tabelle ist nicht in
 // src/types/database.ts, daher ungetypter Client) und schickt danach eine
-// Benachrichtigung an die Kursleitung. Schlägt die Mail fehl, bleibt die
-// Anmeldung gespeichert.
+// Benachrichtigung an die Kursleitung und eine Bestätigung an die angemeldete
+// Person. Schlägt eine Mail fehl, bleibt die Anmeldung gespeichert; die Antwort
+// meldet notified/confirmed.
 
 const KOHORTE = "2027-03";
 const NOTIFY_TO = process.env.CASE_STUDY_NOTIFY_EMAIL || "martinamon@chello.at";
@@ -68,34 +69,65 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Speichern fehlgeschlagen" }, { status: 500 });
   }
 
-  after(async () => {
-    try {
-      const { count } = await supabase
-        .from("kurs_anmeldungen")
-        .select("id", { count: "exact", head: true })
-        .eq("kohorte", KOHORTE);
-      const text = [
-        `Neue Anmeldung zum Case-Seminar (Kohorte ${KOHORTE})`,
-        count != null ? `Anmeldungen gesamt: ${count} von 16` : "",
-        "",
-        `Name: ${name}`,
-        `E-Mail: ${email}`,
-        `Ich bin: ${rolle}`,
-        `Ort: ${ort}`,
-        `Passende Tage: ${tage.join(", ") || "keine Angabe"}`,
-        `Case Lead: ${row.case_lead ? "ja" : "nein"}`,
-        "",
-        "Gewählte Cases:",
-        ...cases.map((c, i) => `${i + 1}. ${CASES[c]}`),
-        nachricht ? `\nNachricht:\n${nachricht}` : "",
-        "",
-        "https://app.neuronic-automation.ai/CaseStudy",
-      ].filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n");
-      await sendEmail({ to: NOTIFY_TO, subject: `Case-Seminar: neue Anmeldung von ${name}`, text });
-    } catch (e) {
-      console.error("[case-study] notify mail failed", e);
-    }
-  });
+  const { count } = await supabase
+    .from("kurs_anmeldungen")
+    .select("id", { count: "exact", head: true })
+    .eq("kohorte", KOHORTE);
+  const caseList = cases.map((c, i) => `${i + 1}. ${CASES[c]}`);
+  const tageText = tage.join(", ") || "keine Angabe";
 
-  return NextResponse.json({ ok: true });
+  const notifyText = [
+    `Neue Anmeldung zum Case-Seminar (Kohorte ${KOHORTE})`,
+    count != null ? `Anmeldungen gesamt: ${count} von 16` : null,
+    "",
+    `Name: ${name}`,
+    `E-Mail: ${email}`,
+    `Ich bin: ${rolle}`,
+    `Ort: ${ort}`,
+    `Passende Tage: ${tageText}`,
+    `Case Lead: ${row.case_lead ? "ja" : "nein"}`,
+    "",
+    "Gewählte Cases:",
+    ...caseList,
+    ...(nachricht ? ["", "Nachricht:", nachricht] : []),
+    "",
+    "https://app.neuronic-automation.ai/CaseStudy",
+  ].filter((l) => l !== null).join("\n");
+
+  const confirmText = [
+    `Hallo ${name},`,
+    "",
+    "danke für deine Anmeldung zum Case-Seminar „Silicon Valley am Diskussionstisch“. Deine Angaben sind gespeichert:",
+    "",
+    `Ort: ${ort === "Beides" ? "Wien oder online, beides passt" : ort}`,
+    `Passende Tage: ${tageText}`,
+    `Case Lead: ${row.case_lead ? "ja, gern" : "eher nicht"}`,
+    "",
+    "Deine 12 Cases (zählen als deine Stimmen):",
+    ...caseList,
+    "",
+    "Wie es weitergeht: Der Kurs startet ab März 2027. Sobald die Kohorte steht, melde ich mich mit Ort, Tag und dem Link zum HBR-Coursepack. Die Kursgebühr beträgt 990 € für 12 Termine, das Case-Material kommt dazu.",
+    "",
+    "Fragen? Antworte einfach an office@neuronic-automation.ai oder ruf an: +43 677 63165057.",
+    "",
+    "Viele Grüße",
+    "Neuronic Automation",
+    "https://app.neuronic-automation.ai/CaseStudy",
+  ].join("\n");
+
+  const send = async (label: string, to: string, subject: string, text: string) => {
+    try {
+      await sendEmail({ to, subject, text });
+      return true;
+    } catch (e) {
+      console.error(`[case-study] ${label} mail failed`, e instanceof Error ? e.message : e);
+      return false;
+    }
+  };
+  const [notified, confirmed] = await Promise.all([
+    send("notify", NOTIFY_TO, `Case-Seminar: neue Anmeldung von ${name}`, notifyText),
+    send("confirm", email, "Deine Anmeldung zum Case-Seminar", confirmText),
+  ]);
+
+  return NextResponse.json({ ok: true, notified, confirmed });
 }
