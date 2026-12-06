@@ -40,6 +40,14 @@ export async function proxy(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
 
   const pathname = request.nextUrl.pathname;
+
+  // Kursseite: /casestudy, /Casestudy usw. auf die kanonische Schreibweise /CaseStudy leiten.
+  if (pathname !== '/CaseStudy' && pathname.toLowerCase().replace(/\/$/, '') === '/casestudy') {
+    const url = request.nextUrl.clone();
+    url.pathname = '/CaseStudy';
+    return NextResponse.redirect(url, 308);
+  }
+
   const isProtected =
     PROTECTED_UI_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + '/')) ||
     PROTECTED_SUBPATHS_ONLY.some((p) => pathname.startsWith(p + '/'));
