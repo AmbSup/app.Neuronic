@@ -18,7 +18,21 @@ const ALLOWED_SLUGS = [
   "pilot-30-tage",
   "en/innovations-werkzeuge",
   "en/pilot-30-tage",
+  "CaseStudy",
 ];
+
+// Seiten ohne Cookie: visitor_id = Tages-Hash aus IP + User-Agent (nicht
+// rückrechenbar, wechselt täglich, IP wird nicht gespeichert). Die Kursseite
+// /CaseStudy verspricht in ihrer Datenschutzerklärung "keine Cookies".
+const COOKIELESS_SLUGS = new Set(["CaseStudy"]);
+
+function dailyVisitorHash(req: NextRequest): string {
+  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
+  const ua = req.headers.get("user-agent") ?? "";
+  const day = new Date().toISOString().slice(0, 10);
+  const salt = process.env.N8N_WEBHOOK_SECRET ?? "page-events-salt";
+  return crypto.createHash("sha256").update(`${ip}|${ua}|${day}|${salt}`).digest("hex").slice(0, 32);
+}
 
 type Body = {
   page_slug?: string;
@@ -58,8 +72,11 @@ export async function POST(req: NextRequest) {
   }
 
   // Cookie lesen oder generieren (gleicher Cookie wie /api/funnels/track — geteilte Visitor-Identität)
-  const existing = req.cookies.get(COOKIE_NAME)?.value;
-  const visitorId = existing && existing.length === 32 ? existing : generateVisitorId();
+  const cookieless = COOKIELESS_SLUGS.has(page_slug);
+  const existing = cookieless ? undefined : req.cookies.get(COOKIE_NAME)?.value;
+  const visitorId = cookieless
+    ? dailyVisitorHash(req)
+    : existing && existing.length === 32 ? existing : generateVisitorId();
 
   // Device aus UA
   const userAgent = req.headers.get("user-agent");
@@ -84,7 +101,7 @@ export async function POST(req: NextRequest) {
 
   // Response mit Set-Cookie wenn neu
   const response = NextResponse.json({ ok: true });
-  if (!existing) {
+  if (!existing && !cookieless) {
     response.cookies.set(COOKIE_NAME, visitorId, {
       httpOnly: true,
       secure: true,

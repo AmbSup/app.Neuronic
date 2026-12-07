@@ -25,6 +25,7 @@ const secondaryGroups: Array<{ label: string; items: NavItem[] }> = [
   { label: "Marketing & Sales", items: [
     { href: "/ads-setup", icon: "ads_click", label: "Werbeanzeigen" },
     { href: "/campaigns", icon: "campaign", label: "Kampagnen" },
+    { href: "/kurs-dashboard", icon: "school", label: "Case-Seminar" },
     { href: "/sales/bulk-calls", icon: "phone_in_talk", label: "Massenanrufe" },
     { href: "/sales/calendar", icon: "event", label: "Kalender" },
   ] },

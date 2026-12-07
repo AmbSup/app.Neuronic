@@ -43,6 +43,10 @@ export async function POST(req: NextRequest) {
   const rolle = str(body.rolle, 40);
   const ort = str(body.ort, 20);
   const nachricht = str(body.nachricht, 2000) || null;
+  const utm = (body.utm && typeof body.utm === "object" ? body.utm : {}) as Record<string, unknown>;
+  const utm_source = str(utm.source, 100) || null;
+  const utm_medium = str(utm.medium, 100) || null;
+  const utm_campaign = str(utm.campaign, 100) || null;
   const tage = Array.isArray(body.tage) ? body.tage.filter((t): t is string => typeof t === "string" && TAGE.has(t)) : [];
   const cases = Array.isArray(body.cases)
     ? [...new Set(body.cases.filter((c): c is string => typeof c === "string" && c in CASES))]
@@ -57,12 +61,19 @@ export async function POST(req: NextRequest) {
   const row = {
     kohorte: KOHORTE, name, email, rolle, ort, tage,
     case_lead: body.case_lead === true, cases, nachricht, einwilligung: true,
+    utm_source, utm_medium, utm_campaign,
   };
 
   const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
-  const { error } = await supabase.from("kurs_anmeldungen").insert(row);
+  let { error } = await supabase.from("kurs_anmeldungen").insert(row);
+  // Fallback, solange die UTM-Spalten (Migration 20261207) noch fehlen.
+  if (error?.code === "PGRST204") {
+    const { utm_source: _s, utm_medium: _m, utm_campaign: _c, ...legacy } = row;
+    void _s; void _m; void _c;
+    ({ error } = await supabase.from("kurs_anmeldungen").insert(legacy));
+  }
   if (error) {
     if (error.code === "23505") return NextResponse.json({ error: "Bereits angemeldet" }, { status: 409 });
     console.error("[case-study] insert failed", error.code, error.message);
@@ -86,6 +97,7 @@ export async function POST(req: NextRequest) {
     `Ort: ${ort}`,
     `Passende Tage: ${tageText}`,
     `Case Lead: ${row.case_lead ? "ja" : "nein"}`,
+    `Kampagne: ${utm_campaign ?? "ohne (direkt)"}`,
     "",
     "Gewählte Cases:",
     ...caseList,
