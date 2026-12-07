@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
 
   const notifyText = [
     `Neue Anmeldung zum Case-Seminar (Kohorte ${KOHORTE})`,
-    count != null ? `Anmeldungen gesamt: ${count} von 16` : null,
+    count != null ? `Anmeldungen gesamt: ${count} von 10 (Start ab 6)` : null,
     "",
     `Name: ${name}`,
     `E-Mail: ${email}`,
@@ -106,7 +106,7 @@ export async function POST(req: NextRequest) {
     "Deine 12 Cases (zählen als deine Stimmen):",
     ...caseList,
     "",
-    "Wie es weitergeht: Der Kurs startet ab März 2027. Sobald die Kohorte steht, melde ich mich mit Ort, Tag und dem Link zum HBR-Coursepack. Die Kursgebühr beträgt 990 € für 12 Termine, das Case-Material kommt dazu.",
+    "Wie es weitergeht: Der Kurs startet ab März 2027. Sobald die Kohorte steht, melde ich mich mit Ort, Tag und dem Link zum HBR-Coursepack. Als Teil der Founding Cohort zahlst du 690 € für alle 12 Termine, das Case-Material kommt dazu. Die erste Kohorte startet mit 6 bis 10 Teilnehmenden.",
     "",
     "Fragen? Antworte einfach an office@neuronic-automation.ai oder ruf an: +43 677 63165057.",
     "",
