@@ -35,8 +35,8 @@ export const dict: Record<Lang, Dict> = {
       ki_schulung: "KI-Schulung",
       ai_act: "AI Act",
     },
-    // Startseite als KI-Beratung (Sie-Form). Bewusst ohne "Netzwerk"/"Freelancer"
-    // — die Personen stehen erst auf /netzwerk (network_page unten).
+    // Startseite als KI-Beratung (Sie-Form). Die Personen stehen erst auf
+    // /netzwerk (network_page unten); im Hero nur deren Anzahl (network_trust).
     expert_home: {
       hero: {
         eyebrow: "KI Expert:innen",
@@ -45,6 +45,8 @@ export const dict: Record<Lang, Dict> = {
         sub: "Wir begleiten Unternehmen von der ersten KI-Idee bis zum produktiven System — mit Strategie, AI-Act-Compliance, KI-Agenten, Automatisierung, Machine Learning und Schulungen. Beratung und Umsetzung aus Wiener Neustadt für Wien und ganz Österreich — ein Ansprechpartner, ein eingespieltes Team, klare Ergebnisse.",
         primary_cta: "Projekt besprechen",
         secondary_cta: "Leistungen ansehen",
+        // {n} = Anzahl der Expert:innen in _lib/experts.ts
+        network_trust: "Netzwerk aus {n} Expert:innen für mittlere bis große Projekte",
         trust: [
           "Strategie, Umsetzung und Training aus einer Hand",
           "KI-Beratung & KI-Agentur für Wien, Niederösterreich und den DACH-Raum — für KMU, Mittelstand und Konzerne",
@@ -1774,6 +1776,7 @@ export const dict: Record<Lang, Dict> = {
         sub: "We guide companies from the first AI idea to a production system — with strategy, AI Act compliance, AI agents, automation, machine learning and training. Consulting and delivery from Wiener Neustadt for Vienna and all of Austria — one point of contact, a well-rehearsed team, clear results.",
         primary_cta: "Discuss your project",
         secondary_cta: "See our services",
+        network_trust: "A network of {n} experts for mid-sized to large projects",
         trust: [
           "Strategy, delivery and training from one source",
           "For SMBs, mid-sized companies and enterprises in Austria, Germany and Switzerland",
