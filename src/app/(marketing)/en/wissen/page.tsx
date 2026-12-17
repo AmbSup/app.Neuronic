@@ -38,7 +38,7 @@ export const metadata: Metadata = {
       "AI knowledge management with RAG and GraphRAG: HR consultants find profiles faster, interim agencies match more precisely, SMBs find documents instantly.",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "AI Knowledge Management: Find Profiles & Documents Instantly (RAG + GraphRAG)",
     description:
       "AI knowledge management with RAG and GraphRAG: HR consultants find profiles faster, interim agencies match more precisely, SMBs find documents instantly.",

@@ -33,7 +33,7 @@ export const metadata: Metadata = {
       "From AI idea to working pilot in 30 days: process analysis, prototype, real-world test, and business case — for companies ready to implement a concrete AI use case.",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "AI Pilot in 30 Days: From Use Case to Business Case",
     description:
       "From AI idea to working pilot in 30 days: process analysis, prototype, real-world test, and business case — for companies ready to implement a concrete AI use case.",

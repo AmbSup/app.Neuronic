@@ -31,7 +31,7 @@ export const metadata: Metadata = {
       "KI Expert:innen aus Wiener Neustadt: KI-Beratung, KI-Agenten, KI-Schulung und AI-Act-Begleitung für KMU in Wien, Niederösterreich und ganz Österreich – von der Strategie bis zum produktiven System.",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "KI-Beratung & KI-Agentur für Wien & Wiener Neustadt | Neuronic",
     description:
       "KI Expert:innen aus Wiener Neustadt: KI-Beratung, KI-Agenten, KI-Schulung und AI-Act-Begleitung für KMU in Wien, Niederösterreich und ganz Österreich – von der Strategie bis zum produktiven System.",

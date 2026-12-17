@@ -37,7 +37,7 @@ export const metadata: Metadata = {
       "KI-Telefonassistent für den Vertrieb: Unser KI-Voice-Agent ruft jeden neuen Lead binnen 30 Sekunden zurück, qualifiziert ihn und bucht Termine – 24/7, vollautomatisch. Aus Wiener Neustadt, für ganz Österreich.",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "KI-Telefonassistent für den Vertrieb – ruft jeden Lead in 30 Sekunden zurück | Neuronic",
     description:
       "KI-Telefonassistent für den Vertrieb: Unser KI-Voice-Agent ruft jeden neuen Lead binnen 30 Sekunden zurück, qualifiziert ihn und bucht Termine – 24/7, vollautomatisch. Aus Wiener Neustadt, für ganz Österreich.",

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { BundleCard } from "@/components/showcase/bundle-card";
 import { SpeedToLead } from "@/components/showcase/speed-to-lead";
@@ -12,6 +13,12 @@ import { MarketingFooter } from "@/app/(marketing)/_components/marketing-footer"
 //   2. erster Block vom Typ "image" auf Page 1 (content.url)
 //   3. erster "profile_header" Block (content.image_url) — typisch für Recruiting
 //   4. Fallback: kein Bild → solid colored card mit primary_color
+
+export const metadata: Metadata = {
+  title: "Showcase: Live-Beispiele unserer KI-Funnels",
+  description:
+    "Probiere echte AI-Funnels mit KI-Anruf für Sales und Recruiting aus — Funnel öffnen, durchklicken und Feedback geben.",
+};
 
 export const dynamic = "force-dynamic";
 export const revalidate = 60;

@@ -20,7 +20,7 @@ export const metadata: Metadata = {
       "Interaktives Arbeitsblatt für Systematic Inventive Thinking: Subtraktion, Division, Multiplikation, Aufgabenvereinigung, Eigenschaftsabhängigkeit — wende die 5 Methoden auf dein eigenes Produkt an.",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "5 Werkzeuge für systematisch innovatives Denken",
     description:
       "Interaktives Arbeitsblatt für Systematic Inventive Thinking: Subtraktion, Division, Multiplikation, Aufgabenvereinigung, Eigenschaftsabhängigkeit — wende die 5 Methoden auf dein eigenes Produkt an.",

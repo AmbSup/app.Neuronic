@@ -10,6 +10,11 @@ export const metadata: Metadata = {
   },
   description:
     "N2 produziert verkaufsstarke Unternehmensvideos, die Vertrauen schaffen, Marken sichtbar machen und neue Kunden gewinnen – schnell, professionell und zum kalkulierbaren Fixpreis.",
+  openGraph: {
+    type: "website",
+    siteName: "N2 Videoproduktion",
+    locale: "de_AT",
+  },
 };
 
 export default function N2Layout({ children }: Readonly<{ children: React.ReactNode }>) {

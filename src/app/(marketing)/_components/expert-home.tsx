@@ -217,7 +217,8 @@ export function ExpertHome({ lang }: { lang: Lang }) {
                     <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-semibold">{group.items.length}</span>
                   </div>
                   <div className="flex flex-1 flex-col p-6">
-                    <p className="font-body text-sm leading-relaxed text-slate-600">{group.body}</p>
+                    <p className="font-headline text-[15px] font-semibold leading-snug text-slate-900">{group.value}</p>
+                    <p className="mt-2 font-body text-sm leading-relaxed text-slate-600">{group.body}</p>
                     <ul className="mt-4 flex flex-wrap gap-2">
                       {group.items.map((item) => (
                         <li

@@ -21,26 +21,17 @@ export const metadata: Metadata = {
   description: "AI-Funnels mit KI-Anruf für Sales und Recruiting — von Neuronic Automation",
   applicationName: "AI Funnel Expert",
   authors: [{ name: "Neuronic Automation", url: "https://neuronic-automation.ai" }],
+  // Bewusst ohne title/description/url/images: Next.js übernimmt dann Titel
+  // und Beschreibung der jeweiligen Seite in og:*/twitter:*. Vorher stand hier
+  // ein fixer Titel, wodurch jede Seite ohne eigenes openGraph-Objekt (z.B.
+  // /netzwerk) beim Teilen als "AI Funnel Expert" erschien. Vorschaubilder
+  // kommen pro Route aus opengraph-image.tsx (siehe src/lib/og/pages.ts).
   openGraph: {
     type: "website",
-    siteName: "AI Funnel Expert",
-    title: "AI Funnel Expert",
-    description: "AI-Funnels mit KI-Anruf für Sales und Recruiting — von Neuronic Automation",
-    url: "https://app.neuronic-automation.ai",
-    images: [
-      {
-        url: "/branding/neuronic-logo.png",
-        width: 1200,
-        height: 1200,
-        alt: "Neuronic Automation",
-      },
-    ],
+    siteName: "Neuronic Automation",
   },
   twitter: {
-    card: "summary",
-    title: "AI Funnel Expert",
-    description: "AI-Funnels mit KI-Anruf für Sales und Recruiting",
-    images: ["/branding/neuronic-logo.png"],
+    card: "summary_large_image",
   },
   verification: {
     google: "nPmJY89i-d0ijIJ5KpRMThPdA9e3zuxdhGRYapxOL-M",

@@ -33,7 +33,7 @@ export const metadata: Metadata = {
       "In 30 Tagen von der KI-Idee zum funktionierenden Piloten: Prozessanalyse, Prototyp, Praxistest und Business Case — für Unternehmen, die einen konkreten KI-Anwendungsfall umsetzen wollen.",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "KI-Pilot in 30 Tagen: Vom Anwendungsfall zum Business Case",
     description:
       "In 30 Tagen von der KI-Idee zum funktionierenden Piloten: Prozessanalyse, Prototyp, Praxistest und Business Case — für Unternehmen, die einen konkreten KI-Anwendungsfall umsetzen wollen.",

@@ -39,7 +39,7 @@ export const metadata: Metadata = {
       "ARIA distributes your company's knowledge in a permission-aware way: everyone gets the right information, from the right source, at the right time.",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "ARIA — The New Enterprise Intelligence",
     description:
       "ARIA distributes your company's knowledge in a permission-aware way: everyone gets the right information, from the right source, at the right time.",

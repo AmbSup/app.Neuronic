@@ -32,7 +32,7 @@ export const metadata: Metadata = {
       "Transparent pricing for our AI voice funnels. One-time setup, then €499-3,999 per month with included calls. No per-minute surprises.",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "Pricing: Setup fee + monthly plan. All AI calls included.",
     description:
       "Transparent pricing for our AI voice funnels. One-time setup, then €499-3,999 per month with included calls. No per-minute surprises.",

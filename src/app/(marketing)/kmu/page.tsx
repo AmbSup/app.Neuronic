@@ -30,7 +30,7 @@ export const metadata: Metadata = {
       "21 KI-Bausteine für KMUs: Anfragen, Angebote, Materialbestellung, Baustellenberichte, Rechnungen, Mahnwesen. Voice + Claude + Supabase.",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "Softwarelösungen für KMUs: KI übernimmt die Bürokratie",
     description:
       "21 KI-Bausteine für KMUs: Anfragen, Angebote, Materialbestellung, Baustellenberichte, Rechnungen, Mahnwesen. Voice + Claude + Supabase.",
