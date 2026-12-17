@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { dict, type Lang } from "../_lib/dict";
 import { BRAND_COLOR } from "../_lib/brand";
+import { EXPERTS } from "../_lib/experts";
 import { LogoCloud } from "./logo-cloud";
 import { Faq } from "./faq";
 import { FaqJsonLd } from "./json-ld";
@@ -103,6 +104,17 @@ export function ExpertHome({ lang }: { lang: Lang }) {
                 </a>
               </div>
               <ul className="mx-auto mt-8 max-w-xl space-y-2.5 text-left lg:mx-0">
+                <li className="flex items-start gap-2.5 text-sm text-slate-700">
+                  <span
+                    className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full text-white"
+                    style={{ backgroundColor: "#0E6E5A" }}
+                  >
+                    <Check className="h-3 w-3" strokeWidth={3} aria-hidden />
+                  </span>
+                  <Link href={networkHref} className="font-semibold text-slate-900 underline decoration-slate-300 underline-offset-4 transition hover:decoration-slate-900">
+                    {hero.network_trust.replace("{n}", String(EXPERTS.length))}
+                  </Link>
+                </li>
                 {(hero.trust as string[]).map((item) => (
                   <li key={item} className="flex items-start gap-2.5 text-sm text-slate-700">
                     <span
