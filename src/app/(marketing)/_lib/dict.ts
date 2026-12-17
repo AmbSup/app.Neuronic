@@ -76,11 +76,11 @@ export const dict: Record<Lang, Dict> = {
         sub: "Von der Beratung bis zur Plattform — diese Themen und Technologien decken wir ab.",
         network_link: "Unsere Expert:innen zu diesem Thema",
         groups: [
-          { area: "consulting", title: "Beratung, Recht & Management", body: "Strategie, Rechtssicherheit und Führung für Ihr KI-Vorhaben.", items: ["KI-Strategie", "AI Act & Recht", "Interim AI Manager", "KI-Event-Speaker"] },
-          { area: "agents", title: "KI-Agenten & Agent-Frameworks", body: "Agenten, die recherchieren, entscheiden und in Ihren Systemen handeln.", items: ["LangGraph", "CrewAI", "LangChain Agents", "LlamaIndex", "Haystack", "Semantic Kernel", "MS AutoGen", "AutoGPT", "SuperAGI", "Strands Agents", "Agent.ai", "Relevance AI"] },
-          { area: "automation", title: "Automatisierung & RPA", body: "Workflows und Software-Roboter, die Routinearbeit übernehmen.", items: ["n8n", "Make.com", "UiPath Enterprise", "Blue Prism Enterprise", "Automation Anywhere", "ServiceNow Virtual Agent", "Microsoft Agent Builder"] },
-          { area: "ml", title: "Machine Learning & Data Science", body: "Eigene Modelle trainieren, Daten auswerten, Vorhersagen treffen.", items: ["Python", "PyTorch", "TensorFlow", "Keras", "Scikit-learn", "Hugging Face Transformers", "Apache Spark"] },
-          { area: "cloud", title: "Cloud-KI-Plattformen", body: "Betrieb und Skalierung von KI auf den großen Cloud-Plattformen.", items: ["AWS SageMaker", "Azure ML", "Google Cloud AI Platform", "Google Vertex AI"] },
+          { area: "consulting", title: "Beratung, Recht & Management", value: "Sie investieren nur in KI-Vorhaben, die sich rechnen und rechtlich sicher sind.", body: "Strategie, Rechtssicherheit und Führung für Ihr KI-Vorhaben.", items: ["KI-Strategie", "AI Act & Recht", "Interim AI Manager", "KI-Event-Speaker"] },
+          { area: "agents", title: "KI-Agenten & Agent-Frameworks", value: "Ihr Team gibt Recherche und wiederkehrende Bearbeitung ab und hat mehr Zeit für Kund:innen.", body: "Agenten, die recherchieren, entscheiden und in Ihren Systemen handeln.", items: ["LangGraph", "CrewAI", "LangChain Agents", "LlamaIndex", "Haystack", "Semantic Kernel", "MS AutoGen", "AutoGPT", "SuperAGI", "Strands Agents", "Agent.ai", "Relevance AI"] },
+          { area: "automation", title: "Automatisierung & RPA", value: "Routineabläufe laufen zuverlässig rund um die Uhr, und Ihr Team gewinnt jede Woche Stunden zurück.", body: "Workflows und Software-Roboter, die Routinearbeit übernehmen.", items: ["n8n", "Make.com", "UiPath Enterprise", "Blue Prism Enterprise", "Automation Anywhere", "ServiceNow Virtual Agent", "Microsoft Agent Builder"] },
+          { area: "ml", title: "Machine Learning & Data Science", value: "Sie entscheiden auf Basis Ihrer eigenen Daten statt aus dem Bauch, etwa bei Absatz, Qualität oder Wartung.", body: "Eigene Modelle trainieren, Daten auswerten, Vorhersagen treffen.", items: ["Python", "PyTorch", "TensorFlow", "Keras", "Scikit-learn", "Hugging Face Transformers", "Apache Spark"] },
+          { area: "cloud", title: "Cloud-KI-Plattformen", value: "Ihre KI läuft sicher und skalierbar, mit planbaren Kosten auf der Plattform, die Sie schon nutzen.", body: "Betrieb und Skalierung von KI auf den großen Cloud-Plattformen.", items: ["AWS SageMaker", "Azure ML", "Google Cloud AI Platform", "Google Vertex AI"] },
         ],
       },
       why: {
@@ -1805,11 +1805,11 @@ export const dict: Record<Lang, Dict> = {
         sub: "From consulting to platforms — these are the topics and technologies we cover.",
         network_link: "Our experts on this topic",
         groups: [
-          { area: "consulting", title: "Consulting, legal & management", body: "Strategy, legal certainty and leadership for your AI initiative.", items: ["AI strategy", "AI Act & law", "Interim AI manager", "AI event speaker"] },
-          { area: "agents", title: "AI agents & agent frameworks", body: "Agents that research, decide and act inside your systems.", items: ["LangGraph", "CrewAI", "LangChain Agents", "LlamaIndex", "Haystack", "Semantic Kernel", "MS AutoGen", "AutoGPT", "SuperAGI", "Strands Agents", "Agent.ai", "Relevance AI"] },
-          { area: "automation", title: "Automation & RPA", body: "Workflows and software robots that take over routine work.", items: ["n8n", "Make.com", "UiPath Enterprise", "Blue Prism Enterprise", "Automation Anywhere", "ServiceNow Virtual Agent", "Microsoft Agent Builder"] },
-          { area: "ml", title: "Machine learning & data science", body: "Train your own models, analyse data, make predictions.", items: ["Python", "PyTorch", "TensorFlow", "Keras", "Scikit-learn", "Hugging Face Transformers", "Apache Spark"] },
-          { area: "cloud", title: "Cloud AI platforms", body: "Running and scaling AI on the major cloud platforms.", items: ["AWS SageMaker", "Azure ML", "Google Cloud AI Platform", "Google Vertex AI"] },
+          { area: "consulting", title: "Consulting, legal & management", value: "You only invest in AI initiatives that pay off and are legally sound.", body: "Strategy, legal certainty and leadership for your AI initiative.", items: ["AI strategy", "AI Act & law", "Interim AI manager", "AI event speaker"] },
+          { area: "agents", title: "AI agents & agent frameworks", value: "Your team hands off research and repetitive processing and gains time for customers.", body: "Agents that research, decide and act inside your systems.", items: ["LangGraph", "CrewAI", "LangChain Agents", "LlamaIndex", "Haystack", "Semantic Kernel", "MS AutoGen", "AutoGPT", "SuperAGI", "Strands Agents", "Agent.ai", "Relevance AI"] },
+          { area: "automation", title: "Automation & RPA", value: "Routine processes run reliably around the clock, and your team wins back hours every week.", body: "Workflows and software robots that take over routine work.", items: ["n8n", "Make.com", "UiPath Enterprise", "Blue Prism Enterprise", "Automation Anywhere", "ServiceNow Virtual Agent", "Microsoft Agent Builder"] },
+          { area: "ml", title: "Machine learning & data science", value: "You decide based on your own data instead of gut feeling, for example on sales, quality or maintenance.", body: "Train your own models, analyse data, make predictions.", items: ["Python", "PyTorch", "TensorFlow", "Keras", "Scikit-learn", "Hugging Face Transformers", "Apache Spark"] },
+          { area: "cloud", title: "Cloud AI platforms", value: "Your AI runs securely and at scale, with predictable costs on the platform you already use.", body: "Running and scaling AI on the major cloud platforms.", items: ["AWS SageMaker", "Azure ML", "Google Cloud AI Platform", "Google Vertex AI"] },
         ],
       },
       why: {

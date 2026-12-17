@@ -16,7 +16,14 @@ export const AREA_STYLE: Record<Area, { color: string; icon: LucideIcon }> = {
   cloud: { color: "#9A3412", icon: Cloud },
 };
 
-export type OfferGroup = { area: Area; title: string; body: string; items: string[] };
+export type OfferGroup = {
+  area: Area;
+  title: string;
+  /** Ein Satz zum Kundenwert — steht oben im Block (Startseite + /netzwerk). */
+  value: string;
+  body: string;
+  items: string[];
+};
 
 // Tags in experts.ts sind meist Eigennamen; nur die deutschen Begriffe übersetzen.
 export const TAG_EN: Record<string, string> = {

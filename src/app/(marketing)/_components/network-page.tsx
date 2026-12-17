@@ -44,7 +44,8 @@ export function NetworkPage({ lang }: { lang: Lang }) {
                   <h3 className="flex-1 font-headline text-base font-semibold text-white">{group.title}</h3>
                   <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-semibold">{experts.length}</span>
                 </div>
-                <ul className="flex flex-wrap gap-1.5 p-5">
+                <p className="px-5 pt-4 font-headline text-sm font-semibold leading-snug text-slate-900">{group.value}</p>
+                <ul className="flex flex-wrap gap-1.5 px-5 pb-5 pt-3">
                   {experts.map((e) => (
                     <li key={e.name}>
                       <a
