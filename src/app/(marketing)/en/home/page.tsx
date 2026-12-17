@@ -36,7 +36,7 @@ export const metadata: Metadata = {
       "AI funnels for Sales and Recruiting. Your lead or candidate gets called back within 30 seconds. Fully automated. 24/7.",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "AI Funnel Expert — The AI Call in 30 Seconds",
     description:
       "AI funnels for Sales and Recruiting. Your lead or candidate gets called back within 30 seconds. Fully automated. 24/7.",

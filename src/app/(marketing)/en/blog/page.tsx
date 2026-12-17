@@ -26,7 +26,7 @@ export const metadata: Metadata = {
       "Practical articles on AI voice agents, speed-to-lead, time-to-hire, and AI knowledge management — for recruiting, sales, and SMBs in Austria and the DACH region.",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "Blog: AI for Recruiting, Sales, and SMBs",
     description:
       "Practical articles on AI voice agents, speed-to-lead, time-to-hire, and AI knowledge management — for recruiting, sales, and SMBs in Austria and the DACH region.",

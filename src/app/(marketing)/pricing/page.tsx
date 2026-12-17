@@ -32,7 +32,7 @@ export const metadata: Metadata = {
       "Klare Preise für unsere KI-Voice-Funnels. Setup einmalig, danach €499-3.999 pro Monat mit inkludierten Anrufen. Keine Per-Minute-Überraschungen.",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "Preise: Setup + Monatsabo. Alle KI-Anrufe inklusive.",
     description:
       "Klare Preise für unsere KI-Voice-Funnels. Setup einmalig, danach €499-3.999 pro Monat mit inkludierten Anrufen. Keine Per-Minute-Überraschungen.",

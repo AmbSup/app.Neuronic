@@ -37,7 +37,7 @@ export const metadata: Metadata = {
       "Time-to-Hire is today's #1 candidate barrier. Our AI voice agent runs first-round screenings within minutes of Quick-Apply. GDPR-compliant, EU region.",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "For Recruiting: AI screens candidates in minutes",
     description:
       "Time-to-Hire is today's #1 candidate barrier. Our AI voice agent runs first-round screenings within minutes of Quick-Apply. GDPR-compliant, EU region.",

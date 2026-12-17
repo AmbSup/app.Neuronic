@@ -37,7 +37,7 @@ export const metadata: Metadata = {
       "Time-to-Hire ist die #1-Kandidaten-Barriere. Unser KI-Voice-Agent screent Kandidaten in Minuten nach der Bewerbung. DSGVO-konform, EU-Region.",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "Fürs Recruiting: KI screent Kandidaten in Minuten",
     description:
       "Time-to-Hire ist die #1-Kandidaten-Barriere. Unser KI-Voice-Agent screent Kandidaten in Minuten nach der Bewerbung. DSGVO-konform, EU-Region.",

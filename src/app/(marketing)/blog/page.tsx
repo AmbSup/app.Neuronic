@@ -26,7 +26,7 @@ export const metadata: Metadata = {
       "Praxisnahe Artikel zu KI-Voice-Agents, Speed-to-Lead, Time-to-Hire und KI-Wissensmanagement — für Recruiting, Vertrieb und KMUs in Österreich und DACH.",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "Blog: KI für Recruiting, Vertrieb und KMUs",
     description:
       "Praxisnahe Artikel zu KI-Voice-Agents, Speed-to-Lead, Time-to-Hire und KI-Wissensmanagement — für Recruiting, Vertrieb und KMUs in Österreich und DACH.",

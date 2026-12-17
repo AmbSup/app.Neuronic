@@ -20,7 +20,7 @@ export const metadata: Metadata = {
       "Interactive worksheet for Systematic Inventive Thinking: Subtraction, Division, Multiplication, Task Unification, Attribute Dependency — apply the 5 methods to your own product.",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "5 Tools for Systematically Innovative Thinking",
     description:
       "Interactive worksheet for Systematic Inventive Thinking: Subtraction, Division, Multiplication, Task Unification, Attribute Dependency — apply the 5 methods to your own product.",

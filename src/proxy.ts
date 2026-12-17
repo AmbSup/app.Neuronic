@@ -60,7 +60,9 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
+  // opengraph-image ausgenommen: sonst leitet z.B. /sales/opengraph-image
+  // (Sub-Route von /sales) Link-Crawler auf /login um → keine Vorschau.
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|.*opengraph-image|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 }

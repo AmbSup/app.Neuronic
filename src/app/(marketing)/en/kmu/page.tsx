@@ -33,7 +33,7 @@ export const metadata: Metadata = {
       "21 AI building blocks for SMBs: inquiries, quotes, material ordering, site reports, invoicing, dunning. Voice + Claude + Supabase.",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "Software Solutions for SMBs: AI Takes Over the Paperwork",
     description:
       "21 AI building blocks for SMBs: inquiries, quotes, material ordering, site reports, invoicing, dunning. Voice + Claude + Supabase.",

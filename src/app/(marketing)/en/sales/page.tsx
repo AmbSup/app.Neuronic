@@ -36,7 +36,7 @@ export const metadata: Metadata = {
       "Speed-to-Lead is the #1 sales metric. Our AI voice agent calls every form submission back within seconds — 24/7, fully automated.",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "For Sales: AI calls your lead in 30 seconds",
     description:
       "Speed-to-Lead is the #1 sales metric. Our AI voice agent calls every form submission back within seconds — 24/7, fully automated.",

@@ -37,7 +37,7 @@ export const metadata: Metadata = {
       "KI-Wissensmanagement mit RAG und GraphRAG: HR-Berater finden Profile schneller, Interim-Agenturen matchen präziser, KMUs Dokumente sofort.",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "KI-Wissensmanagement: Profile & Dokumente sofort finden (RAG + GraphRAG)",
     description:
       "KI-Wissensmanagement mit RAG und GraphRAG: HR-Berater finden Profile schneller, Interim-Agenturen matchen präziser, KMUs Dokumente sofort.",

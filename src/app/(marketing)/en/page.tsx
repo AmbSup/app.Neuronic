@@ -26,7 +26,7 @@ export const metadata: Metadata = {
       "AI experts from Wiener Neustadt, Austria: AI consulting, AI agents, AI training and AI Act support for SMBs in Vienna, Lower Austria and across Austria – from strategy to production.",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "AI Consulting & AI Agency for Vienna & Wiener Neustadt | Neuronic",
     description:
       "AI experts from Wiener Neustadt, Austria: AI consulting, AI agents, AI training and AI Act support for SMBs in Vienna, Lower Austria and across Austria – from strategy to production.",

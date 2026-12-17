@@ -36,7 +36,7 @@ export const metadata: Metadata = {
       "Automatisierte Qualitätsprüfung und Nacharbeit lackierter Kunststoff-Teile per Humanoid-Roboter. Pilot-Rahmen für die Serienfreigabe.",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "Humanoid Surface Quality Worker",
     description:
       "Automatisierte Qualitätsprüfung und Nacharbeit lackierter Kunststoff-Teile per Humanoid-Roboter.",
