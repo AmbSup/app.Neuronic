@@ -449,7 +449,7 @@ export const dict: Record<Lang, Dict> = {
         sales_link: "Als potenzieller Kunde testen →",
         recruiting_link: "Als Kandidat testen →",
         note:
-          "Hinweis: Die Anrufe sind echt, dein Handy wird tatsächlich klingeln. Du kannst jederzeit auflegen. Kein CRM-Eintrag, kein Newsletter, kein Follow-Up.",
+          "Hinweis: Die Anrufe sind echt, dein Handy wird tatsächlich klingeln. Du kannst jederzeit auflegen. Deine Angaben speichern wir als Anfrage, einen Newsletter bekommst du nicht.",
       },
       final_cta: {
         eyebrow: "Der letzte Schritt",
@@ -1998,7 +1998,7 @@ export const dict: Record<Lang, Dict> = {
         sales_link: "Try as a prospect →",
         recruiting_link: "Try as a candidate →",
         note:
-          "Note: the calls are real, your phone will actually ring. Hang up any time. No CRM entry, no newsletter, no follow-up.",
+          "Note: the calls are real, your phone will actually ring. Hang up any time. We save your details as an inquiry, but we won't send you a newsletter.",
       },
       final_cta: {
         eyebrow: "Last step",

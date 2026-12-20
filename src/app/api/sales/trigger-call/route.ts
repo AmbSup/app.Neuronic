@@ -493,6 +493,9 @@ export async function POST(req: NextRequest) {
       sales_call_id: salesCallId,
       vapi_payload: vapiPayload,
     }),
+    // n8n antwortet sofort (onReceived). Ohne Limit hinge der Funnel bei
+    // abgeschaltetem Server bis zum Function-Timeout.
+    signal: AbortSignal.timeout(10_000),
   }).catch((err) => {
     console.error("[sales/trigger-call] n8n fetch failed:", err);
     return null;
@@ -509,7 +512,14 @@ export async function POST(req: NextRequest) {
         ended_at: new Date().toISOString(),
       })
       .eq("id", salesCallId);
-    return NextResponse.json({ error: `n8n trigger failed: ${msg}` }, { status: 502 });
+    return NextResponse.json(
+      {
+        error: triggerRes
+          ? `Kein Anruf gestartet: n8n hat mit Fehler ${triggerRes.status} geantwortet. Ist der Workflow "Start Sales Calls" aktiv?`
+          : "Kein Anruf gestartet: Der n8n-Server ist nicht erreichbar.",
+      },
+      { status: 502 },
+    );
   }
 
   // Optimistic: Lead-Status auf "calling" (Vapi updatet später via end-of-call-report)

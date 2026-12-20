@@ -582,7 +582,7 @@ export default function BulkCallsPage() {
             <span className="material-symbols-outlined text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>ring_volume</span>
             <div className="flex-1">
               <div className="font-label text-xs font-bold text-on-surface">
-                Anruf ausgelöst — dein Handy klingelt gleich
+                Anruf übergeben. Ob er durchgeht, siehst du im Call-Detail.
               </div>
               <div className="font-body text-xs text-on-surface-variant mt-0.5">
                 {testResult.is_new_lead ? "Neuer Test-Lead" : "Bestehender Lead wiederverwendet"}

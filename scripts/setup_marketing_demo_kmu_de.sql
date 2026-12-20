@@ -151,7 +151,7 @@ BEGIN
       (v_funnel_id, 5, 'thank_you', false, jsonb_build_array(
         jsonb_build_object('id', 'ty', 'type', 'thank_you', 'content', jsonb_build_object(
           'headline', '🎉 Danke — dein Handy klingelt gleich!',
-          'subtext', E'Unser KI-Agent Andrea wird dich in den nächsten 30 Sekunden anrufen. Halte dein Handy bereit und nimm den Anruf an.\n\nDu kannst jederzeit auflegen — kein CRM-Eintrag, kein Newsletter, keine Follow-Up-E-Mail.',
+          'subtext', E'Unser KI-Agent Andrea wird dich in den nächsten 30 Sekunden anrufen. Halte dein Handy bereit und nimm den Anruf an.\n\nDu kannst jederzeit auflegen. Deine Angaben speichern wir als Anfrage, einen Newsletter bekommst du nicht.',
           'headline_color', '#B45309', 'subtext_color', '#374151'))
       ));
   END IF;

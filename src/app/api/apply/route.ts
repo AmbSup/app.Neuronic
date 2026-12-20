@@ -6,6 +6,7 @@ import { generateTextHaiku } from "@/services/claude/client";
 import { extractPreferenceTags } from "@/lib/sales/funnel-tags";
 import type { Json } from "@/types/database";
 import { analyzeApplicationCv } from "@/services/cv-analysis";
+import { sendEmail } from "@/lib/email/smtp";
 
 export const maxDuration = 60;
 
@@ -239,11 +240,15 @@ export async function POST(req: NextRequest) {
       // Auch bei test_mode aktiv, damit der Operator beim Testen sieht ob
       // alles durchläuft.
       if (response.status >= 200 && response.status < 300) {
+        const result = (await response.clone().json()) as { call?: CallResult | null; sales_lead_id?: string };
         after(() => notifyFunnelSubmit({
           funnel_name: funnelName,
           person_name: name,
           phone: phone || "",
+          email,
           side: "sales",
+          call: result.call?.state ?? null,
+          link: `${req.nextUrl.origin}/sales/leads/${result.sales_lead_id}`,
         }));
       }
       return response;
@@ -344,7 +349,10 @@ export async function POST(req: NextRequest) {
       funnel_name: funnelName,
       person_name: name,
       phone: phone || "",
+      email,
       side: "recruiting",
+      call: null,
+      link: `${req.nextUrl.origin}/applicants/${applicationId}`,
     }));
     after(async () => {
       const result = await analyzeApplicationCv(applicationId);
@@ -498,18 +506,18 @@ async function handleSalesSubmission(args: {
 
     // Auto-Dial NUR wenn Status nicht terminal (sonst würden wir einen "not_interested"-
     // Lead erneut anrufen, nur weil er das Formular nochmal ausgefüllt hat).
+    // Auf das Ergebnis warten: der Funnel darf "dein Handy klingelt gleich"
+    // nur anzeigen, wenn der Anruf wirklich gestartet wurde.
+    let call: CallResult | null = program.auto_dial ? { state: "blocked" } : null;
     if (!preserveStatus && program.auto_dial) {
-      // Vercel kills `void`-fire-and-forget Promises nach dem Response.
-      // `after()` aus next/server hält die Function alive bis das Promise
-      // resolved — Vapi-Call wird auch dann gestartet wenn der HTTP-Response
-      // schon beim Browser angekommen ist.
-      after(() => triggerSalesCall(origin, existing.id));
+      call = await triggerSalesCall(origin, existing.id);
     }
 
     return NextResponse.json({
       success: true,
       sales_lead_id: existing.id,
       action: preserveStatus ? "updated_terminal" : "updated",
+      call,
     });
   }
 
@@ -579,14 +587,13 @@ async function handleSalesSubmission(args: {
   // die (sales_program_id, phone)-Unique-Constraint oder ein alter
   // "not_interested"-Status im Weg stehen (siehe phoneToUse-Suffix +
   // existing=null oben). Nur die Program-Config kann Dialing abstellen.
-  if (program.auto_dial) {
-    after(() => triggerSalesCall(origin, created.id));
-  }
+  const call = program.auto_dial ? await triggerSalesCall(origin, created.id) : null;
 
   return NextResponse.json({
     success: true,
     sales_lead_id: created.id,
     action: "created",
+    call,
   });
 }
 
@@ -594,23 +601,38 @@ async function handleSalesSubmission(args: {
 // trigger-call baut den vollständigen vapi_payload (System-Prompt, FirstMessage,
 // variableValues mit custom_fields). n8n erwartet diesen Payload — ohne ihn fällt
 // der Vapi-API-Call still aus (Lead bleibt "new", kein Call).
-async function triggerSalesCall(origin: string, sales_lead_id: string): Promise<void> {
+//
+// Ergebnis geht an den Funnel-Player:
+//   starting = an n8n übergeben, Player fragt /api/apply/call-status ab
+//   failed   = kein Anruf gestartet
+//   blocked  = diese Nummer wird nicht angerufen (Opt-Out / fehlende Einwilligung)
+type CallResult = { state: "starting"; id: string } | { state: "failed" | "blocked" };
+
+async function triggerSalesCall(origin: string, sales_lead_id: string): Promise<CallResult> {
   // Internal server-to-server fetch from public /api/apply route — kein User-
   // Session vorhanden. Wir authentifizieren via X-N8N-Secret (siehe
   // requireWriterOrN8n im Target-Endpoint).
   const secret = process.env.N8N_WEBHOOK_SECRET;
   if (!secret) {
     console.error("[apply/sales] N8N_WEBHOOK_SECRET not set — cannot auto-dial");
-    return;
+    return { state: "failed" };
   }
   try {
-    await fetch(`${origin}/api/sales/trigger-call`, {
+    const res = await fetch(`${origin}/api/sales/trigger-call`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Webhook-Secret": secret },
       body: JSON.stringify({ sales_lead_id }),
     });
+    const data = (await res.json().catch(() => null)) as { sales_call_id?: string; error?: string } | null;
+    // 409 = es läuft schon ein Anruf an diese Nummer → dessen Status verfolgen
+    if ((res.ok || res.status === 409) && data?.sales_call_id) {
+      return { state: "starting", id: data.sales_call_id };
+    }
+    console.error("[apply/sales] trigger-call rejected:", res.status, data?.error);
+    return { state: res.status === 403 ? "blocked" : "failed" };
   } catch (err) {
     console.error("[apply/sales] trigger-call failed:", err);
+    return { state: "failed" };
   }
 }
 
@@ -632,34 +654,71 @@ function extractAiConsentText(pages: Array<{ blocks?: unknown }> | null): string
   return null;
 }
 
-// Schickt eine Notification an n8n nach erfolgreichem Funnel-Submit. n8n macht
-// daraus eine Email an martinamon@chello.at via Gmail/SMTP-Node. Fail-soft —
-// Submit blockt nicht wenn n8n down ist.
+// Interne Benachrichtigung nach einem Funnel-Submit. Geht direkt per SMTP raus,
+// damit die Mail auch ankommt, wenn der n8n-Server steht. Nur wenn SMTP
+// scheitert, wird der alte n8n-Workflow versucht. Fail-soft: der Submit ist
+// zu diesem Zeitpunkt schon gespeichert.
 //
-// n8n-Workflow: Webhook "/webhook/funnel-submit-notify" → Email-Node mit
-// to=martinamon@chello.at, subject="Funnel-Submit: {{funnel_name}}",
-// body="Name: {{person_name}}\nTelefon: {{phone}}\nFunnel: {{funnel_name}}\nSide: {{side}}".
+// Empfänger: FUNNEL_NOTIFY_EMAIL, sonst BOOKING_NOTIFY_EMAIL, sonst das
+// Absender-Postfach selbst (SMTP_USER).
 async function notifyFunnelSubmit(payload: {
   funnel_name: string;
   person_name: string;
   phone: string;
+  email: string;
   side: "sales" | "recruiting";
+  call: CallResult["state"] | null;
+  link: string;
 }): Promise<void> {
+  const oneLine = (v: string) => v.replace(/[\r\n]+/g, " ").trim();
+  const callText = {
+    starting: "gestartet",
+    failed: "NICHT gestartet (Störung im Anrufsystem) – bitte selbst zurückrufen",
+    blocked: "nicht gestartet (Nummer gesperrt oder Einwilligung fehlt)",
+  };
+  const to =
+    process.env.FUNNEL_NOTIFY_EMAIL?.trim() ||
+    process.env.BOOKING_NOTIFY_EMAIL?.trim() ||
+    process.env.SMTP_USER?.trim();
+  try {
+    if (!to) throw new Error("kein Empfänger konfiguriert");
+    await sendEmail({
+      to,
+      subject: oneLine(`${payload.call === "failed" ? "Anruf fehlgeschlagen – " : ""}Neue Anfrage: ${payload.funnel_name}`),
+      text: [
+        `Name: ${oneLine(payload.person_name)}`,
+        `Telefon: ${payload.phone || "–"}`,
+        `E-Mail: ${oneLine(payload.email)}`,
+        `Funnel: ${payload.funnel_name}`,
+        ...(payload.call ? [`KI-Anruf: ${callText[payload.call]}`] : []),
+        "",
+        `Details: ${payload.link}`,
+      ].join("\n"),
+    });
+    return;
+  } catch (err) {
+    console.error("[apply/notify] SMTP-Versand fehlgeschlagen, versuche n8n:", err);
+  }
+
   const n8nBase = process.env.N8N_BASE_URL?.trim();
   const secret = process.env.N8N_WEBHOOK_SECRET?.trim();
-  if (!n8nBase) {
-    console.warn("[apply/notify] N8N_BASE_URL nicht gesetzt — skip notify");
-    return;
-  }
+  if (!n8nBase) return;
   try {
-    await fetch(`${n8nBase}/webhook/funnel-submit-notify`, {
+    const res = await fetch(`${n8nBase}/webhook/funnel-submit-notify`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         ...(secret ? { "X-Webhook-Secret": secret } : {}),
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({
+        funnel_name: payload.funnel_name,
+        person_name: payload.person_name,
+        phone: payload.phone,
+        side: payload.side,
+      }),
+      signal: AbortSignal.timeout(10_000),
     });
+    if (!res.ok) console.error("[apply/notify] n8n antwortete mit", res.status);
   } catch (err) {
     console.error("[apply/notify] notification webhook failed:", err);
   }
