@@ -7,6 +7,7 @@ import { extractPreferenceTags } from "@/lib/sales/funnel-tags";
 import type { Json } from "@/types/database";
 import { analyzeApplicationCv } from "@/services/cv-analysis";
 import { sendEmail } from "@/lib/email/smtp";
+import { waitForCallOutcome } from "@/lib/sales/call-state";
 
 export const maxDuration = 60;
 
@@ -241,15 +242,25 @@ export async function POST(req: NextRequest) {
       // alles durchläuft.
       if (response.status >= 200 && response.status < 300) {
         const result = (await response.clone().json()) as { call?: CallResult | null; sales_lead_id?: string };
-        after(() => notifyFunnelSubmit({
-          funnel_name: funnelName,
-          person_name: name,
-          phone: phone || "",
-          email,
-          side: "sales",
-          call: result.call?.state ?? null,
-          link: `${req.nextUrl.origin}/sales/leads/${result.sales_lead_id}`,
-        }));
+        after(async () => {
+          // Ein Startfehler (z.B. Telefonie-Konto gesperrt) steht erst einige
+          // Sekunden nach der Übergabe fest. Die Mail wartet darauf, damit sie
+          // nicht "gestartet" meldet, obwohl nie ein Anruf rausging.
+          let callState = result.call?.state ?? null;
+          if (result.call?.state === "starting") {
+            const outcome = await waitForCallOutcome(supabase, result.call.id);
+            if (outcome === "failed") callState = "failed";
+          }
+          await notifyFunnelSubmit({
+            funnel_name: funnelName,
+            person_name: name,
+            phone: phone || "",
+            email,
+            side: "sales",
+            call: callState,
+            link: `${req.nextUrl.origin}/sales/leads/${result.sales_lead_id}`,
+          });
+        });
       }
       return response;
     }

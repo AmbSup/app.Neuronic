@@ -1,4 +1,5 @@
 {
+  "id": "7MsShq4LLuDbCQVK",
   "name": "Sales — Vapi Call Processing",
   "nodes": [
     {
@@ -6,7 +7,10 @@
       "name": "Vapi Sales-End Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [240, 300],
+      "position": [
+        240,
+        300
+      ],
       "parameters": {
         "httpMethod": "POST",
         "path": "vapi-sales-end",
@@ -21,12 +25,27 @@
       "name": "Is End-of-Call Report?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [480, 300],
+      "position": [
+        480,
+        300
+      ],
       "parameters": {
         "conditions": {
-          "options": { "version": 2, "caseSensitive": true, "typeValidation": "strict", "leftValue": "" },
+          "options": {
+            "version": 2,
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "leftValue": ""
+          },
           "conditions": [
-            { "leftValue": "={{ $json.body.message.type }}", "rightValue": "end-of-call-report", "operator": { "type": "string", "operation": "equals" } }
+            {
+              "leftValue": "={{ $json.body.message.type }}",
+              "rightValue": "end-of-call-report",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
           ],
           "combinator": "and"
         }
@@ -37,9 +56,12 @@
       "name": "Extract Sales-Call Data",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [720, 240],
+      "position": [
+        720,
+        240
+      ],
       "parameters": {
-        "jsCode": "const msg = $input.first().json.body.message;\nconst call = msg.call ?? {};\nconst vars = call?.assistantOverrides?.variableValues ?? {};\nconst artifact = msg.artifact ?? {};\n\n// SIP headers (case-insensitive)\nconst rawSip = call?.customer?.sipHeaders ?? call?.sipHeaders ?? {};\nconst sip = {};\nfor (const [k, v] of Object.entries(rawSip)) {\n  if (typeof v === 'string') sip[k.toLowerCase()] = v;\n}\n\nconst rawMessages = artifact.messages ?? [];\nconst transcriptMessages = rawMessages\n  .filter(m => m.message && typeof m.message === 'string' && m.message.trim() !== '' && m.role !== 'system')\n  .map(m => ({ role: m.role, text: m.message.trim() }));\n\nconst transcriptText = artifact.transcript\n  ?? transcriptMessages.map(m => `${m.role}: ${m.text}`).join('\\n');\n\n// Vapi-End-of-Call-Report als Vorab-Hinweis an den Claude-Analyzer\nconst vapiEndReport = msg.analysis ?? msg.structuredData ?? null;\n\nreturn [{\n  json: {\n    // Priorität: variableValues → SIP-Header; Server resolved zusätzlich per Phone oder Vapi-Call-ID\n    sales_call_id: vars.sales_call_id ?? sip['x-sales-call-id'] ?? null,\n    sales_lead_id: vars.sales_lead_id ?? sip['x-sales-lead-id'] ?? null,\n    // Für Server-side-Resolution (siehe /api/sales/call-analyse)\n    customer_phone: call?.customer?.number ?? null,\n    vapi_call_id: call?.id ?? null,\n    // Call-Meta\n    started_at: msg.startedAt ?? null,\n    ended_at: msg.endedAt ?? null,\n    recording_url: artifact.recordingUrl ?? null,\n    transcript_messages: transcriptMessages,\n    transcript_text: transcriptText,\n    end_reason: msg.endedReason ?? null,\n    vapi_end_report: vapiEndReport\n  }\n}];"
+        "jsCode": "const msg = $input.first().json.body.message;\nconst call = msg.call ?? {};\nconst vars = call?.assistantOverrides?.variableValues ?? {};\nconst artifact = msg.artifact ?? {};\n\n// SIP headers (case-insensitive)\nconst rawSip = call?.customer?.sipHeaders ?? call?.sipHeaders ?? {};\nconst sip = {};\nfor (const [k, v] of Object.entries(rawSip)) {\n  if (typeof v === 'string') sip[k.toLowerCase()] = v;\n}\n\nconst rawMessages = artifact.messages ?? [];\nconst transcriptMessages = rawMessages\n  .filter(m => m.message && typeof m.message === 'string' && m.message.trim() !== '' && m.role !== 'system')\n  .map(m => ({ role: m.role, text: m.message.trim() }));\n\nconst transcriptText = artifact.transcript\n  ?? transcriptMessages.map(m => `${m.role}: ${m.text}`).join('\\n');\n\n// Vapi-End-of-Call-Report als Vorab-Hinweis an den Claude-Analyzer\nconst vapiEndReport = msg.analysis ?? msg.structuredData ?? null;\n\nreturn [{\n  json: {\n    // Priorität: variableValues → SIP-Header; Server resolved zusätzlich per Phone oder Vapi-Call-ID\n    sales_call_id: vars.sales_call_id ?? sip['x-sales-call-id'] ?? null,\n    sales_lead_id: vars.sales_lead_id ?? sip['x-sales-lead-id'] ?? null,\n    // Für Server-side-Resolution (siehe /api/sales/call-analyse)\n    customer_phone: call?.customer?.number ?? null,\n    vapi_call_id: call?.id ?? null,\n    // Call-Meta\n    started_at: msg.startedAt ?? null,\n    ended_at: msg.endedAt ?? null,\n    recording_url: artifact.recordingUrl ?? null,\n    transcript_messages: transcriptMessages,\n    transcript_text: transcriptText,\n    end_reason: msg.endedReason ?? null,\n    vapi_cost_usd: typeof msg.cost === 'number' ? msg.cost : null,\n    vapi_cost_breakdown: msg.costBreakdown ?? null,\n    vapi_end_report: vapiEndReport\n  }\n}];"
       }
     },
     {
@@ -47,18 +69,36 @@
       "name": "POST /api/sales/call-analyse",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1200, 180],
+      "position": [
+        1200,
+        180
+      ],
       "parameters": {
         "method": "POST",
         "url": "=https://app.neuronic-automation.ai/api/sales/call-analyse",
         "sendHeaders": true,
         "headerParameters": {
-          "parameters": [ { "name": "Content-Type", "value": "application/json" } ]
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
         },
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json) }}",
-        "options": { "timeout": 65000 }
+        "options": {
+          "timeout": 65000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "neuronicAppHook1",
+          "name": "App Webhook Secret"
+        }
       }
     },
     {
@@ -66,19 +106,56 @@
       "name": "Skip (not end-of-call)",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
-      "position": [480, 440],
+      "position": [
+        480,
+        440
+      ],
       "parameters": {}
     }
   ],
   "connections": {
-    "Vapi Sales-End Webhook": { "main": [[{ "node": "Is End-of-Call Report?", "type": "main", "index": 0 }]] },
-    "Is End-of-Call Report?": {
+    "Vapi Sales-End Webhook": {
       "main": [
-        [{ "node": "Extract Sales-Call Data", "type": "main", "index": 0 }],
-        [{ "node": "Skip (not end-of-call)", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Is End-of-Call Report?",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
-    "Extract Sales-Call Data": { "main": [[{ "node": "POST /api/sales/call-analyse", "type": "main", "index": 0 }]] }
+    "Is End-of-Call Report?": {
+      "main": [
+        [
+          {
+            "node": "Extract Sales-Call Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip (not end-of-call)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Sales-Call Data": {
+      "main": [
+        [
+          {
+            "node": "POST /api/sales/call-analyse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
   },
-  "settings": { "executionOrder": "v1" }
+  "settings": {
+    "executionOrder": "v1"
+  }
 }

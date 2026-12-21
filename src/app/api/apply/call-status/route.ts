@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { classifyCall } from "@/lib/sales/call-state";
 
 export const dynamic = "force-dynamic";
 
@@ -21,12 +22,5 @@ export async function GET(req: NextRequest) {
   if (error) return NextResponse.json({ error: "Status nicht verfügbar" }, { status: 503 });
   if (!data) return NextResponse.json({ error: "Nicht gefunden" }, { status: 404 });
 
-  // Vapi meldet Abbrüche durch Technikfehler teils als "completed" mit
-  // end_reason wie "pipeline-error-…" — auch das ist kein gelungener Anruf.
-  const brokeDown = /error|failed/i.test(data.end_reason ?? "");
-  const state =
-    data.status === "failed" || brokeDown ? "failed"
-    : data.status === "initiated" ? "starting"
-    : "started";
-  return NextResponse.json({ state }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ state: classifyCall(data) }, { headers: { "Cache-Control": "no-store" } });
 }
