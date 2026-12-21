@@ -151,6 +151,8 @@ type FunnelBranding = {
   // DSGVO-Footer-Links (optional). Wenn gesetzt → erscheinen im Funnel-Footer.
   privacy_policy_url?: string;
   imprint_url?: string;
+  // Aufbau der öffentlichen Funnel-Seite (siehe src/app/[slug]/funnel-player.tsx).
+  layout?: "ticket" | "field" | "deck";
   [key: string]: unknown;
 };
 
@@ -2569,6 +2571,25 @@ function DesignPanel({ branding, onChange }: { branding: FunnelBranding; onChang
   const presets = ["#F9BE2A", "#3B82F6", "#10B981", "#EF4444", "#8B5CF6", "#F97316", "#06B6D4", "#1A1A1A"];
   return (
     <div className="space-y-5">
+      <div>
+        <label className="font-label text-xs font-bold uppercase tracking-widest text-outline block mb-2">Seitenaufbau</label>
+        <div className="grid grid-cols-3 gap-1.5">
+          {([
+            ["ticket", "Ticket", "Antworten sammeln sich in einem Ticket"],
+            ["field", "Markenfeld", "Farbfeld mit Bild, Fragen darunter"],
+            ["deck", "Kartenstapel", "Jede Frage eine Karte"],
+          ] as const).map(([value, label, hint]) => {
+            const active = (branding.layout ?? "ticket") === value;
+            return (
+              <button key={value} type="button" title={hint} onClick={() => onChange({ layout: value })}
+                className={`py-2 px-1 rounded-lg border font-label text-[11px] font-bold transition-all ${active ? "border-primary bg-primary-container/30 text-primary" : "border-outline-variant/20 text-on-surface-variant"}`}>
+                {label}
+              </button>
+            );
+          })}
+        </div>
+        <p className="font-body text-[11px] text-outline mt-1.5">Bild: erstes Bild auf Seite 1 oder Angebotsbild.</p>
+      </div>
       <div>
         <label className="font-label text-xs font-bold uppercase tracking-widest text-outline block mb-3">Hauptfarbe</label>
         <div className="flex flex-wrap gap-2 mb-3">

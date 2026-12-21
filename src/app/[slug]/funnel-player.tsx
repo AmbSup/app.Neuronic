@@ -173,9 +173,11 @@ function headlineStyle(
   const fontKey = c[`${fieldKey}_font`] as string | undefined;
   const fontVar = fontKey ? fontVarMap[fontKey] : undefined;
   const lh = c[`${fieldKey}_line_height`] as number | undefined;
+  const sizeKey = c[`${fieldKey}_size`] as string | undefined;
   return {
-    fontSize: pxSize ? `${pxSize}px` : headlineSizeMap[(c[`${fieldKey}_size`] as string) ?? "md"],
-    color: (c[`${fieldKey}_color`] as string) || defaults.color || "#111827",
+    fontFamily: "var(--fh)", fontWeight: 600, letterSpacing: "-0.01em", textWrap: "balance",
+    fontSize: pxSize ? `${pxSize}px` : sizeKey ? headlineSizeMap[sizeKey] : "clamp(1.5rem, 5.6vw, 1.75rem)",
+    color: (c[`${fieldKey}_color`] as string) || defaults.color || "#101820",
     textAlign: ((c[`${fieldKey}_align`] as string) || defaults.align || "left") as "left" | "center" | "right",
     ...(fontVar ? { fontFamily: fontVar } : {}),
     ...(lh != null ? { lineHeight: lh } : (defaults.lineHeight != null ? { lineHeight: defaults.lineHeight } : {})),
@@ -224,7 +226,7 @@ type FunnelPage = {
   settings?: Record<string, unknown>;
 };
 
-type FunnelBranding = { primary_color: string; button_text_color: string; logo_url?: string; font_pair?: string; bg_color?: string; bg_gradient?: string; content_width?: string; privacy_policy_url?: string; imprint_url?: string; [key: string]: unknown };
+type FunnelBranding = { primary_color: string; button_text_color: string; logo_url?: string; font_pair?: string; bg_color?: string; bg_gradient?: string; content_width?: string; privacy_policy_url?: string; imprint_url?: string; layout?: "ticket" | "field" | "deck"; [key: string]: unknown };
 
 const fontFamilyMap: Record<string, { headline: string; body: string }> = {
   default: { headline: "var(--font-exo-2), sans-serif", body: "var(--font-ibm-plex-sans), sans-serif" },
@@ -276,6 +278,23 @@ const I18N: Record<string, Record<string, string>> = {
     call_blocked_heading: "Wir können diese Nummer nicht anrufen",
     call_blocked_text: "Deine Angaben sind gespeichert, aber an diese Nummer geht kein Anruf raus.",
     call_retry: "Nochmal versuchen",
+    step_of: "Schritt {n} von {m}",
+    back: "Zurück",
+    ticket_title: "Deine Anfrage",
+    ticket_open: "offen",
+    ticket_contact: "Kontakt",
+    ticket_sent: "Anfrage übermittelt",
+    ticket_saved: "Anfrage gespeichert",
+    ticket_calling: "Anruf wird gestartet",
+    multiple_hint: "Mehrere Antworten möglich",
+    f_name: "Vollständiger Name",
+    f_first_name: "Vorname",
+    f_last_name: "Nachname",
+    f_email: "E-Mail-Adresse",
+    f_phone: "Telefonnummer",
+    f_city: "Deine Stadt",
+    privacy: "Datenschutz",
+    imprint: "Impressum",
     test_mode: 'TEST-MODUS aktiv — jeder Submit erzeugt einen frischen Lead und wird angerufen (unabhängig von altem Status)',
   },
   en: {
@@ -299,6 +318,23 @@ const I18N: Record<string, Record<string, string>> = {
     call_blocked_heading: "We can't call this number",
     call_blocked_text: "Your details have been saved, but no call will go out to this number.",
     call_retry: "Try again",
+    step_of: "Step {n} of {m}",
+    back: "Back",
+    ticket_title: "Your request",
+    ticket_open: "open",
+    ticket_contact: "Contact",
+    ticket_sent: "Request sent",
+    ticket_saved: "Request saved",
+    ticket_calling: "Starting your call",
+    multiple_hint: "Choose all that apply",
+    f_name: "Full name",
+    f_first_name: "First name",
+    f_last_name: "Last name",
+    f_email: "Email address",
+    f_phone: "Phone number",
+    f_city: "Your city",
+    privacy: "Privacy",
+    imprint: "Imprint",
     test_mode: 'TEST MODE active — each submit creates a fresh lead and triggers the call (regardless of prior status)',
   },
 };
@@ -467,9 +503,84 @@ function renderBlock(block: Block, ctx: RenderCtx): React.ReactNode {
   );
 }
 
+// ─── Look: Rückruf-Ticket ─────────────────────────────────────────────────────
+// Neutrale Töne aus der Neuronic-Marke. Die Funnel-Farbe (primary_color) trägt
+// Ticket, Auswahl und Buttons; alles andere bleibt ruhig, damit Kundenfarben
+// jeder Art (Gelb, Navy, Schwarz) funktionieren.
+const UI = {
+  canvas: "#F5F9FA",
+  surface: "#FFFFFF",
+  line: "#DCE5E8",
+  ink: "#101820",
+  body: "#3F4B55",
+  muted: "#5B6873",
+  neutralBtn: "#E6EEF0",
+  neutralBtnText: "#5B6873",
+  danger: "#B42318",
+  dangerBg: "#FEF3F2",
+} as const;
+
+// Fragen-Typen, deren Antwort ins Ticket wandert.
+const QUESTION_TYPES = new Set<BlockType>(["multiple_choice", "image_choice", "list_choice", "icon_cards", "vertical_tiles", "free_text"]);
+
+// item.icon ist im Editor frei: Material-Symbol-Name ("check") oder Emoji ("💶").
+function ChoiceIcon({ icon, color, size = 22 }: { icon?: string; color: string; size?: number }) {
+  if (!icon) return null;
+  if (/^[a-z0-9_]+$/.test(icon)) {
+    return <span aria-hidden className="material-symbols-outlined flex-shrink-0" style={{ fontSize: size, color }}>{icon}</span>;
+  }
+  return <span aria-hidden className="flex-shrink-0 leading-none" style={{ fontSize: size }}>{icon}</span>;
+}
+
+type TicketRow = { key: string; label: string; value: string | null };
+type TicketStatus = "open" | "sent" | "saved" | "calling";
+
+function collectQuestions(blocks: Block[], out: Block[] = []): Block[] {
+  for (const b of blocks) {
+    if (b.type === "box") collectQuestions((b.content.children as Block[] | undefined) ?? [], out);
+    else if (QUESTION_TYPES.has(b.type)) out.push(b);
+  }
+  return out;
+}
+
+function Ticket({ rows, status, color, textColor, lang }: {
+  rows: TicketRow[]; status: TicketStatus; color: string; textColor: string; lang: string;
+}) {
+  const title =
+    status === "sent" ? t(lang, "ticket_sent")
+    : status === "saved" ? t(lang, "ticket_saved")
+    : status === "calling" ? t(lang, "ticket_calling")
+    : t(lang, "ticket_title");
+  return (
+    <section aria-label={title} className="mx-4 sm:mx-0 my-4">
+      <div className="rounded-t-[14px] rounded-b-[4px] px-[18px] pt-4 pb-3.5" style={{ background: color, color: textColor }}>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-[17px] leading-tight" style={{ fontFamily: "var(--fh)", fontWeight: 600, color: textColor }}>{title}</h2>
+          {status === "sent" && <span aria-hidden className="material-symbols-outlined text-[22px]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>}
+          {status === "calling" && <span aria-hidden className="ticket-pulse w-2.5 h-2.5 rounded-full" style={{ background: textColor }} />}
+        </div>
+        <dl className="mt-3 pt-2.5 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1.5 text-[13px] leading-snug"
+          style={{ borderTop: `1px dashed color-mix(in srgb, ${textColor} 45%, transparent)` }}>
+          {rows.map((r) => (
+            <div key={r.key} className="contents">
+              <dt className="truncate" style={{ opacity: 0.78 }}>{r.label}</dt>
+              <dd className="text-right font-semibold max-w-[11rem] truncate">
+                {r.value
+                  ? <span key={r.value} className="ticket-in inline-block">{r.value}</span>
+                  : <span style={{ opacity: 0.55, fontWeight: 400 }}>{t(lang, "ticket_open")}</span>}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      <div aria-hidden className="h-[2px] mx-[6px]" style={{ backgroundImage: `linear-gradient(90deg, ${color} 55%, transparent 0)`, backgroundSize: "12px 2px" }} />
+    </section>
+  );
+}
+
 // ─── Main Component ───────────────────────────────────────────────────────────
 
-export function FunnelPlayer({ funnel, pages: rawPages }: { funnel: Funnel; pages: FunnelPage[] }) {
+export function FunnelPlayer({ funnel, pages: rawPages, heroImage = null }: { funnel: Funnel; pages: FunnelPage[]; heroImage?: string | null }) {
   const branding: FunnelBranding = { ...defaultBranding, ...(funnel.branding ?? {}) };
   const color = branding.primary_color;
   const textColor = branding.button_text_color;
@@ -738,138 +849,334 @@ export function FunnelPlayer({ funnel, pages: rawPages }: { funnel: Funnel; page
 
   }
 
-  if (call && call.state !== "started") {
-    const failed = call.state === "failed";
+  const lang = (funnel.language ?? "de").toLowerCase();
+
+  // ── Ticket: eine Zeile pro Frage im Funnel, plus Kontakt ──
+  const questionBlocks = pages.flatMap((p) => collectQuestions(p.blocks));
+  const hasContactForm = pages.some((p) => p.blocks.some((b) => b.type === "contact_form"));
+  const ticketRows: TicketRow[] = questionBlocks.map((b) => {
+    const picked = answers[answerKey(b)] ?? [];
+    const labels = b.type === "free_text"
+      ? picked.filter((v) => v.trim())
+      : picked.map((v) => b.content.items?.find((it) => it.value === v)?.label ?? v);
+    return { key: b.id, label: (b.content.question as string) || "–", value: labels.length ? labels.join(", ") : null };
+  });
+  if (hasContactForm) {
+    const who = form.phone || form.name || [form.first_name, form.last_name].filter(Boolean).join(" ") || form.email;
+    ticketRows.push({ key: "__contact", label: t(lang, "ticket_contact"), value: who || null });
+  }
+  const showTicket = questionBlocks.length > 0;
+
+  // ── Schritte: Seiten mit Eingabe oder Inhalt, ohne Lade- und Dankesseiten ──
+  const isStepPage = (p: (typeof pages)[number]) =>
+    !p.blocks.some((b) => b.type === "thank_you" || b.type === "loading_screen");
+  const stepPages = pages.map((p, i) => (isStepPage(p) ? i : -1)).filter((i) => i >= 0);
+  const stepNo = stepPages.indexOf(pageIdx) + 1;
+  const prevStep = [...stepPages].reverse().find((i) => i < pageIdx);
+  const canGoBack = !submitted && stepNo > 1 && prevStep != null;
+  function goBack() {
+    if (prevStep == null) return;
+    if (autoAdvance) clearTimeout(autoAdvance);
+    setPageIdx(prevStep);
+  }
+  const stepLabel = stepNo > 0 && stepPages.length > 1
+    ? t(lang, "step_of").replace("{n}", String(stepNo)).replace("{m}", String(stepPages.length))
+    : null;
+
+  const ticket = (status: TicketStatus) =>
+    showTicket ? <Ticket rows={ticketRows} status={status} color={color} textColor={textColor} lang={lang} /> : null;
+
+  // ── Layout: pro Funnel im Editor wählbar (branding.layout) ──
+  const layout: FunnelLayout = branding.layout === "field" || branding.layout === "deck" ? branding.layout : "ticket";
+  const firstStep = stepPages[0] ?? 0;
+  const hasOwnImage = (bs: Block[]): boolean => bs.some((b) =>
+    (b.type === "image" && !!b.content.url) || (b.type === "profile_header" && !!b.content.image_url) || b.type === "video" ||
+    (b.type === "box" && hasOwnImage((b.content.children as Block[] | undefined) ?? [])));
+  const firstIntro = (() => {
+    const bs = pages[firstStep]?.blocks ?? [];
+    const k = bs.findIndex(isInputBlock);
+    return k > 0 ? bs.slice(0, k) : [];
+  })();
+
+  type FrameOpts = {
+    intro: ReactNode[]; body: ReactNode; animKey: string; ticketStatus: TicketStatus | null;
+    ticketAfter?: boolean; isFirst: boolean; heroAllowed: boolean; showSteps: boolean;
+  };
+  const frame = (o: FrameOpts) => {
+    const hero = heroImage && o.heroAllowed ? heroImage : null;
+    const top = (tone: "ink" | "onBrand", dashes?: boolean) => (
+      <TopBar lang={lang} logo={branding.logo_url} tone={tone}
+        stepLabel={o.showSteps && !dashes ? stepLabel : null}
+        dashes={o.showSteps && dashes && stepPages.length > 1 ? { total: stepPages.length, current: stepNo } : null}
+        color={color} onBack={canGoBack ? goBack : undefined} />
+    );
+    const testBanner = testMode ? (
+      <div className="w-full bg-amber-100 border-b border-amber-300 px-4 py-1.5 text-center text-[11px] font-semibold text-amber-900">
+        {t(lang, "test_mode")}
+      </div>
+    ) : null;
+
+    if (layout === "field") {
+      const persisted = o.intro.length === 0 && firstIntro.length > 0;
+      return (
+        <Screen color={color} branding={branding}>
+          {testBanner}
+          <div className="flex flex-col min-h-[100dvh] lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,600px)]">
+            <section className="relative overflow-hidden lg:sticky lg:top-0 lg:h-[100dvh] flex flex-col" style={{ background: color, color: textColor }}>
+              {hero && <img src={hero} alt="" className="absolute inset-0 w-full h-full object-cover" style={{ opacity: 0.42 }} />}
+              <div aria-hidden className="absolute inset-0" style={{ background: `linear-gradient(180deg, color-mix(in srgb, ${color} 62%, transparent) 0%, color-mix(in srgb, ${color} 88%, transparent) 55%, ${color} 100%)` }} />
+              <div className="relative flex flex-col flex-1 w-full max-w-[600px] mx-auto lg:mr-0 lg:pr-10">
+                {top("onBrand")}
+                <div className={`on-brand ${o.intro.length ? "pt-2 pb-14" : "pb-10"} lg:flex-1 lg:flex lg:flex-col lg:justify-center lg:pb-24`}>
+                  {o.intro}
+                  {persisted && <div className="hidden lg:block">{firstIntro.map((b) => renderBlock(b, ctxRef))}</div>}
+                </div>
+              </div>
+            </section>
+            <section className="relative flex-1 -mt-6 lg:mt-0 rounded-t-[22px] lg:rounded-none flex flex-col"
+              style={{ background: UI.surface, boxShadow: "0 -12px 32px -14px rgba(16,24,32,0.28)" }}>
+              <div className="w-full max-w-[600px] mx-auto lg:mx-0 flex-1 flex flex-col pt-3 lg:pt-14 lg:px-6">
+                <div aria-hidden className="w-10 h-1 rounded-full mx-auto mb-4 lg:hidden" style={{ background: UI.line }} />
+                {o.showSteps && stepPages.length > 1 && (
+                  <div className="px-5 mb-5">
+                    <div className="h-1 rounded-full overflow-hidden" style={{ background: UI.neutralBtn }}>
+                      <div className="h-full rounded-full transition-[width] duration-500 ease-out" style={{ width: `${(stepNo / stepPages.length) * 100}%`, background: color }} />
+                    </div>
+                  </div>
+                )}
+                <div key={o.animKey} className="page-in flex-1">{o.body}</div>
+                <FunnelFooter branding={branding} lang={lang} />
+              </div>
+            </section>
+          </div>
+        </Screen>
+      );
+    }
+
+    if (layout === "deck") {
+      const remaining = stepNo > 0 ? stepPages.length - stepNo : 0;
+      const ghosts = Math.min(2, remaining);
+      return (
+        <Screen color={color} branding={branding}>
+          {testBanner}
+          <Column branding={branding}>
+            {top("ink", true)}
+            <div key={`i-${o.animKey}`} className="page-in">{o.intro}</div>
+            <div className="relative isolate mx-4 sm:mx-0 mt-3" style={{ marginBottom: ghosts * 12 + 8 }}>
+              {Array.from({ length: ghosts }).map((_, i) => (
+                <div key={i} aria-hidden className="absolute inset-0 rounded-[18px] transition-transform duration-300"
+                  style={{ background: UI.surface, border: `1px solid ${UI.line}`, transform: `translateY(${(i + 1) * 12}px) scale(${1 - (i + 1) * 0.045})`, opacity: 0.85 - i * 0.3, zIndex: -1 - i }} />
+              ))}
+              <div key={o.animKey} className="card-in relative rounded-[18px] overflow-hidden pb-2"
+                style={{ background: UI.surface, border: `1px solid ${UI.line}`, boxShadow: "0 22px 44px -26px rgba(16,24,32,0.45)" }}>
+                {hero && <img src={hero} alt="" className="w-full h-40 sm:h-48 object-cover" style={{ objectPosition: "50% 30%" }} />}
+                <div className="pt-4">{o.body}</div>
+              </div>
+            </div>
+            <FunnelFooter branding={branding} lang={lang} />
+          </Column>
+        </Screen>
+      );
+    }
+
+    // ticket (Standard)
     return (
-      <Screen color={color} textColor={textColor} branding={branding}>
-        <div role="status" aria-live="polite" className="flex flex-col items-center text-center px-6 py-16">
-          {call.state === "starting" ? (
-            <div className="w-14 h-14 rounded-full border-4 border-gray-200 animate-spin mb-5" style={{ borderTopColor: color }} />
-          ) : (
-            <div className="w-14 h-14 rounded-full flex items-center justify-center mb-5 bg-red-50 text-red-600 text-2xl font-bold">!</div>
-          )}
-          <h2 className="text-lg font-black text-gray-900 mb-2">{t(funnel.language, `call_${call.state}_heading`)}</h2>
-          <p className="text-sm text-gray-600 leading-relaxed max-w-sm">{t(funnel.language, `call_${call.state}_text`)}</p>
-          {submitError && <p className="mt-4 text-sm text-red-700">{submitError}</p>}
-          {failed && (
-            <button
-              onClick={() => void submit(true)}
-              disabled={submitting}
-              className="mt-6 px-6 py-3 font-black text-sm rounded-2xl transition-all active:scale-95 disabled:opacity-50"
-              style={{ background: color, color: textColor }}
-            >
-              {submitting ? t(funnel.language, "sending") : t(funnel.language, "call_retry")}
-            </button>
-          )}
-        </div>
+      <Screen color={color} branding={branding}>
+        {testBanner}
+        <Column branding={branding}>
+          {top("ink")}
+          <div key={o.animKey} className="page-in flex-1">
+            {hero && (
+              <div className="mx-4 sm:mx-0 mb-3 rounded-[14px] overflow-hidden" style={{ background: UI.neutralBtn }}>
+                <img src={hero} alt="" className="w-full h-[136px] sm:h-[188px] object-cover" style={{ objectPosition: "50% 30%" }} />
+              </div>
+            )}
+            {o.intro}
+            {!o.ticketAfter && o.ticketStatus && ticket(o.ticketStatus)}
+            {o.body}
+            {o.ticketAfter && o.ticketStatus && ticket(o.ticketStatus)}
+          </div>
+          <FunnelFooter branding={branding} lang={lang} />
+        </Column>
       </Screen>
     );
+  };
+
+  const ctxRef: RenderCtx = {
+    color, textColor, branding, language: lang,
+    answers, answerKey, toggleChoice,
+    advance, form, setForm, consent, setConsent, aiConsent, setAiConsent,
+    consentText: funnel.consent_text,
+    cvFile, setCvFile, submitting, handleSubmit, submitted, submitError,
+  };
+
+  if (call && call.state !== "started") {
+    const failed = call.state === "failed";
+    return frame({
+      intro: [], animKey: `call-${call.state}`, isFirst: false, heroAllowed: false, showSteps: false,
+      ticketStatus: call.state === "starting" ? "calling" : "saved", ticketAfter: true,
+      body: (
+        <div role="status" aria-live="polite" className="px-5 pt-4 pb-2">
+          {call.state === "starting" ? (
+            <div aria-hidden className="w-11 h-11 rounded-full border-[3px] animate-spin mb-5" style={{ borderColor: UI.line, borderTopColor: color }} />
+          ) : (
+            <div aria-hidden className="w-11 h-11 rounded-full flex items-center justify-center mb-5" style={{ background: UI.dangerBg, color: UI.danger }}>
+              <span className="material-symbols-outlined text-[24px]">{failed ? "call_end" : "block"}</span>
+            </div>
+          )}
+          <h1 className="text-[26px] leading-[1.15] mb-2" style={{ fontFamily: "var(--fh)", fontWeight: 600, color: UI.ink }}>{t(lang, `call_${call.state}_heading`)}</h1>
+          <p className="text-[15px] leading-relaxed" style={{ color: UI.body }}>{t(lang, `call_${call.state}_text`)}</p>
+          {submitError && <p className="mt-4 text-sm" style={{ color: UI.danger }}>{submitError}</p>}
+          {failed && (
+            <PrimaryButton onClick={() => void submit(true)} disabled={submitting} color={color} textColor={textColor} className="mt-6">
+              {submitting ? t(lang, "sending") : t(lang, "call_retry")}
+            </PrimaryButton>
+          )}
+        </div>
+      ),
+    });
   }
 
   if (!currentPage) {
     // Wenn funnel.thank_you_text gepflegt ist → den nehmen (Operator-Control).
     // Sonst neutraler Default-Text der für Recruiting + Sales + alles passt.
-    const fallbackMessage =
-      funnel.thank_you_text?.trim() ||
-      t(funnel.language, "thank_you_fallback");
-    return (
-      <Screen color={color} textColor={textColor} branding={branding}>
-        <div className="flex flex-col items-center justify-center h-full text-center px-6 py-12">
-          <div className="w-14 h-14 rounded-full flex items-center justify-center mb-4" style={{ background: color }}>
-            <span className="text-2xl font-bold" style={{ color: textColor }}>✓</span>
-          </div>
-          <h2 className="text-lg font-black text-gray-900 mb-2">{t(funnel.language, "thank_you_heading")}</h2>
-          <p className="text-sm text-gray-500 whitespace-pre-line">{fallbackMessage}</p>
+    const fallbackMessage = funnel.thank_you_text?.trim() || t(lang, "thank_you_fallback");
+    return frame({
+      intro: [], animKey: "done", isFirst: false, heroAllowed: false, showSteps: false,
+      ticketStatus: "sent", ticketAfter: true,
+      body: (
+        <div className="px-5 pt-4 pb-2">
+          <h1 className="text-[28px] leading-[1.1] mb-3" style={{ fontFamily: "var(--fh)", fontWeight: 600, color: UI.ink }}>{t(lang, "thank_you_heading")}</h1>
+          <p className="text-[15px] leading-relaxed whitespace-pre-line" style={{ color: UI.body }}>{fallbackMessage}</p>
         </div>
-      </Screen>
-    );
+      ),
+    });
   }
 
+  const blocks = currentPage.blocks;
+  const isThankYou = blocks.some((b) => b.type === "thank_you");
+  const isLoading = blocks.some((b) => b.type === "loading_screen");
+  // Seiten-Intro (Text, Bild, Video …) steht vor der ersten Eingabe: im
+  // Ticket-Layout über dem Ticket, im Markenfeld im Farbfeld.
+  const firstInput = blocks.findIndex(isInputBlock);
+  const split = isThankYou || isLoading || firstInput < 0 ? 0 : firstInput;
+  const isFirst = pageIdx === firstStep;
+  const pageAsks = collectQuestions(blocks).length > 0 || JSON.stringify(blocks).includes("\"contact_form\"");
+
+  return frame({
+    intro: blocks.slice(0, split).map((block) => renderBlock(block, ctxRef)),
+    body: <>{blocks.slice(split).map((block) => renderBlock(block, ctxRef))}</>,
+    animKey: String(pageIdx),
+    isFirst,
+    heroAllowed: isFirst && (layout === "field" || !hasOwnImage(blocks)),
+    showSteps: !isThankYou && !isLoading,
+    ticketStatus: isThankYou || submitted ? "sent" : pageAsks ? "open" : null,
+    ticketAfter: isThankYou,
+  });
+}
+
+// ─── Rahmen-Bausteine ─────────────────────────────────────────────────────────
+
+type FunnelLayout = "ticket" | "field" | "deck";
+
+// Eingabe-Block: alles, was der Besucher beantwortet oder abschickt.
+function isInputBlock(b: Block): boolean {
+  if (b.type === "box") return collectQuestions([b]).length > 0 || JSON.stringify(b.content).includes("\"contact_form\"");
+  return QUESTION_TYPES.has(b.type) || b.type === "contact_form" || b.type === "profile_header" || b.type === "welcome";
+}
+
+function isPlainWhite(c?: string) {
+  return !c || /^#?(fff|ffffff)$/i.test(c.trim()) || c.trim().toLowerCase() === "white";
+}
+
+function Screen({ children, color, branding }: { children: React.ReactNode; color: string; branding: FunnelBranding }) {
+  const fonts = fontFamilyMap[branding.font_pair ?? "default"] ?? fontFamilyMap.default;
+  // Weiß war früher der Editor-Default; der neue Grund ist das ruhige
+  // Neuronic-Canvas. Eigene Farben oder Verläufe aus dem Editor gelten weiter.
+  const ground = branding.bg_gradient || (isPlainWhite(branding.bg_color) ? UI.canvas : branding.bg_color);
   return (
-    <Screen color={color} textColor={textColor} branding={branding}>
-      {/* Test-mode banner: visible warning so submissions don't get mistaken for real leads. */}
-      {testMode && (
-        <div className="w-full bg-amber-100 border-b border-amber-300 px-4 py-1.5 text-center text-[11px] font-semibold text-amber-900 flex-shrink-0">
-          🧪 {t(funnel.language, "test_mode")}
-        </div>
-      )}
-
-      {/* Progress bar */}
-      {pages.length > 1 && (
-        <div className="w-full h-1 bg-gray-100 flex-shrink-0">
-          <div
-            className="h-full transition-all duration-500"
-            style={{ width: `${((pageIdx + 1) / pages.length) * 100}%`, background: color }}
-          />
-        </div>
-      )}
-
-      <div ref={containerRef} className="flex-1 overflow-y-auto">
-        {currentPage.blocks.map((block) => renderBlock(block, {
-          color, textColor, branding, language: (funnel.language ?? "de").toLowerCase(),
-          answers, answerKey, toggleChoice,
-          advance, form, setForm, consent, setConsent, aiConsent, setAiConsent,
-          consentText: funnel.consent_text,
-          cvFile, setCvFile, submitting, handleSubmit, submitted, submitError,
-        }))}
-      </div>
-    </Screen>
+    <div className="funnel-root min-h-[100dvh]"
+      style={{ background: ground, ["--fh" as string]: fonts.headline, ["--fb" as string]: fonts.body, ["--brand" as string]: color, fontFamily: fonts.body, color: UI.body }}>
+      {children}
+    </div>
   );
 }
 
-// ─── Screen wrapper ───────────────────────────────────────────────────────────
+function Column({ children, branding }: { children: React.ReactNode; branding: FunnelBranding }) {
+  return (
+    <div className="mx-auto w-full flex flex-col min-h-[100dvh] sm:pt-8" style={{ maxWidth: branding.content_width ?? "520px" }}>
+      {children}
+    </div>
+  );
+}
 
-function Screen({ children, color, textColor, branding }: {
-  children: React.ReactNode; color: string; textColor: string; branding: FunnelBranding;
+function TopBar({ lang, logo, tone, stepLabel, dashes, color, onBack }: {
+  lang: string; logo?: string; tone: "ink" | "onBrand"; stepLabel: string | null;
+  dashes: { total: number; current: number } | null; color: string; onBack?: () => void;
+}) {
+  const fg = tone === "onBrand" ? "currentColor" : UI.ink;
+  return (
+    <header className="flex items-center gap-3 px-5 sm:px-1 h-14 flex-shrink-0">
+      {onBack && (
+        <button type="button" onClick={onBack} aria-label={t(lang, "back")}
+          className="funnel-focus -ml-2 w-10 h-10 rounded-full flex items-center justify-center transition-colors hover:bg-black/5"
+          style={{ color: fg }}>
+          <span aria-hidden className="material-symbols-outlined text-[22px]">arrow_back</span>
+        </button>
+      )}
+      {logo ? (
+        <span className={tone === "onBrand" ? "rounded-lg px-2 py-1" : ""} style={tone === "onBrand" ? { background: "rgba(255,255,255,0.94)" } : undefined}>
+          <img src={logo} alt="Logo" className="h-6 max-w-[132px] object-contain object-left" />
+        </span>
+      ) : null}
+      {stepLabel && (
+        <span className="ml-auto text-[13px] tabular-nums" aria-live="polite" style={{ color: tone === "onBrand" ? "currentColor" : UI.muted, opacity: tone === "onBrand" ? 0.85 : 1 }}>{stepLabel}</span>
+      )}
+      {dashes && (
+        <div className="ml-auto flex gap-1.5" role="img" aria-label={t(lang, "step_of").replace("{n}", String(dashes.current)).replace("{m}", String(dashes.total))}>
+          {Array.from({ length: dashes.total }).map((_, i) => (
+            <span key={i} className="h-1 w-5 rounded-full transition-colors duration-300" style={{ background: i < dashes.current ? color : UI.line }} />
+          ))}
+        </div>
+      )}
+    </header>
+  );
+}
+
+function FunnelFooter({ branding, lang }: { branding: FunnelBranding; lang: string }) {
+  // DSGVO: Datenschutz-/Impressum-Link. Platform-Default landet IMMER auf
+  // neuronic-automation.ai (Art. 13 Info-Pflicht erfüllt). Pro Funnel kann der
+  // Operator via branding.privacy_policy_url einen anderen Link setzen. Auch
+  // überschreibbar via env NEXT_PUBLIC_PRIVACY_POLICY_URL.
+  const defaultPrivacy = process.env.NEXT_PUBLIC_PRIVACY_POLICY_URL || "https://www.neuronic-automation.ai/datenschutz";
+  const defaultImprint = process.env.NEXT_PUBLIC_IMPRINT_URL || "";
+  const privacyUrl = (branding.privacy_policy_url ?? "").trim() || defaultPrivacy;
+  const imprintUrl = (branding.imprint_url ?? "").trim() || defaultImprint;
+  return (
+    <footer className="mt-auto flex-shrink-0 px-5 pt-8 pb-7 flex items-center justify-center gap-4 text-[12px]" style={{ color: UI.muted }}>
+      {privacyUrl && (
+        <a href={privacyUrl} target="_blank" rel="noopener noreferrer" className="funnel-focus underline underline-offset-2 hover:opacity-80">{t(lang, "privacy")}</a>
+      )}
+      {imprintUrl && (
+        <a href={imprintUrl} target="_blank" rel="noopener noreferrer" className="funnel-focus underline underline-offset-2 hover:opacity-80">{t(lang, "imprint")}</a>
+      )}
+      <span>Powered by Neuronic</span>
+    </footer>
+  );
+}
+
+// Haupt-Button des Funnels. Editor-Overrides (btn_bg, btn_color, btn_radius)
+// gehen per style durch; inaktiv ist er neutral statt halbdurchsichtig.
+function PrimaryButton({ children, onClick, disabled, color, textColor, className = "", style }: {
+  children: React.ReactNode; onClick: () => void; disabled?: boolean; color: string; textColor: string;
+  className?: string; style?: React.CSSProperties;
 }) {
   return (
-    <div className="min-h-screen flex items-start justify-center py-0 sm:py-8 px-0 sm:px-4"
-      style={{ background: branding.bg_gradient ?? branding.bg_color ?? "#f9fafb" }}>
-      <div className="w-full sm:rounded-3xl sm:shadow-xl overflow-hidden flex flex-col min-h-screen sm:min-h-0"
-        style={{ fontFamily: (fontFamilyMap[branding.font_pair ?? "default"] ?? fontFamilyMap.default).body, maxWidth: branding.content_width ?? "520px", background: branding.bg_gradient || branding.bg_color ? "transparent" : "white" }}>
-        {branding.logo_url && (
-          <div className="px-5 pt-4 pb-2 flex justify-center flex-shrink-0">
-            <img src={branding.logo_url} alt="Logo" className="h-8 object-contain" />
-          </div>
-        )}
-        {children}
-        <div className="flex-shrink-0 py-3 text-center">
-          {/* DSGVO: Datenschutz-/Impressum-Link. Platform-Default landet IMMER
-              auf neuronic-automation.ai (Art. 13 Info-Pflicht erfüllt). Pro
-              Funnel kann Operator via branding.privacy_policy_url einen anderen
-              Link setzen (z.B. Kunden-eigene Datenschutzerklärung). Auch
-              überschreibbar via env NEXT_PUBLIC_PRIVACY_POLICY_URL. */}
-          {(() => {
-            const defaultPrivacy = process.env.NEXT_PUBLIC_PRIVACY_POLICY_URL
-              || "https://www.neuronic-automation.ai/datenschutz";
-            const defaultImprint = process.env.NEXT_PUBLIC_IMPRINT_URL || "";
-            const privacyUrl = (branding.privacy_policy_url ?? "").trim() || defaultPrivacy;
-            const imprintUrl = (branding.imprint_url ?? "").trim() || defaultImprint;
-            if (!privacyUrl && !imprintUrl) return null;
-            return (
-              <div className="flex items-center justify-center gap-3 mb-1.5">
-                {privacyUrl && (
-                  <a href={privacyUrl} target="_blank" rel="noopener noreferrer"
-                    className="text-[10px] text-gray-400 underline hover:text-gray-600">
-                    Datenschutz
-                  </a>
-                )}
-                {privacyUrl && imprintUrl && (
-                  <span className="text-[10px] text-gray-300">·</span>
-                )}
-                {imprintUrl && (
-                  <a href={imprintUrl} target="_blank" rel="noopener noreferrer"
-                    className="text-[10px] text-gray-400 underline hover:text-gray-600">
-                    Impressum
-                  </a>
-                )}
-              </div>
-            );
-          })()}
-          <span className="text-[9px] text-gray-300">Powered by Neuronic</span>
-        </div>
-      </div>
-    </div>
+    <button type="button" onClick={onClick} disabled={disabled}
+      className={`funnel-focus w-full min-h-[56px] px-5 rounded-xl text-[16px] font-semibold transition-[transform,filter,background-color] duration-150 active:scale-[0.985] enabled:hover:brightness-[1.06] disabled:cursor-not-allowed ${className}`}
+      style={{ background: disabled ? UI.neutralBtn : color, color: disabled ? UI.neutralBtnText : textColor, ...style, ...(disabled ? { background: UI.neutralBtn, color: UI.neutralBtnText } : {}) }}>
+      {children}
+    </button>
   );
 }
 
@@ -893,34 +1200,109 @@ const AUTOCOMPLETE_MAP: Record<string, string> = {
   current_job: "organization-title",
 };
 
+// Eingabefeld: Material-Icon statt Emoji, sichtbarer Fokus in der Funnel-Farbe.
+const fieldShell = "funnel-field flex items-center gap-3 rounded-xl px-4 min-h-[54px] transition-[border-color,box-shadow] duration-150";
+const fieldShellStyle: React.CSSProperties = { background: UI.surface, border: `1px solid ${UI.line}` };
+
 function FieldRow({
-  emoji, placeholder, fieldKey, type = "text", form, onFormChange,
+  icon, placeholder, fieldKey, type = "text", form, onFormChange,
 }: {
-  emoji: string; placeholder: string; fieldKey: string; type?: string;
+  icon: string; placeholder: string; fieldKey: string; type?: string;
   form: Record<string, string>; onFormChange: (patch: Record<string, string>) => void;
 }) {
   return (
-    <div className="flex items-center gap-3 border-2 border-gray-200 rounded-2xl px-4 py-3">
-      <span className="text-lg flex-shrink-0">{emoji}</span>
+    <label className={fieldShell} style={fieldShellStyle}>
+      <span aria-hidden className="material-symbols-outlined text-[20px] flex-shrink-0" style={{ color: UI.muted }}>{icon}</span>
       <input
         type={type}
         name={fieldKey}
+        aria-label={placeholder}
         autoComplete={AUTOCOMPLETE_MAP[fieldKey] ?? "on"}
+        inputMode={type === "tel" ? "tel" : type === "email" ? "email" : undefined}
         value={form[fieldKey] ?? ""}
         onChange={(e) => onFormChange({ [fieldKey]: e.target.value })}
         placeholder={placeholder}
-        className="flex-1 text-sm text-gray-900 placeholder:text-gray-400 outline-none bg-transparent"
+        className="flex-1 min-w-0 py-3 text-[16px] outline-none bg-transparent placeholder:text-[#71808C]"
+        style={{ color: UI.ink }}
       />
-    </div>
+    </label>
   );
+}
+
+function SelectRow({ icon, value, onChange, options, label }: {
+  icon: string; value: string; onChange: (v: string) => void; options: [string, string][]; label: string;
+}) {
+  return (
+    <label className={fieldShell} style={fieldShellStyle}>
+      <span aria-hidden className="material-symbols-outlined text-[20px] flex-shrink-0" style={{ color: UI.muted }}>{icon}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}
+        className="flex-1 min-w-0 py-3 text-[16px] outline-none bg-transparent" style={{ color: value ? UI.ink : "#71808C" }}>
+        <option value="">{label}</option>
+        {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+      </select>
+    </label>
+  );
+}
+
+// Kästchen für Einwilligungen: ganze Zeile tippbar, Links im Text klickbar.
+function ConsentRow({ checked, onChange, color, textColor, children, style }: {
+  checked: boolean; onChange: (v: boolean) => void; color: string; textColor: string;
+  children: ReactNode; style: React.CSSProperties;
+}) {
+  return (
+    <button type="button" role="checkbox" aria-checked={checked} onClick={() => onChange(!checked)}
+      className="funnel-focus flex items-start gap-3 text-left w-full py-2 rounded-lg">
+      <span aria-hidden className="w-[22px] h-[22px] rounded-md flex-shrink-0 mt-px flex items-center justify-center transition-colors duration-150"
+        style={{ border: `1.5px solid ${checked ? color : "#B8C7CD"}`, background: checked ? color : UI.surface }}>
+        {checked && (
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={textColor} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+        )}
+      </span>
+      <span style={style}>{children}</span>
+    </button>
+  );
+}
+
+// Antwortzeile für Auswahlfragen: volle Breite, mind. 58px, Auswahlzeichen rechts.
+function ChoiceRow({ selected, multiple, onClick, color, icon, label, labelStyle }: {
+  selected: boolean; multiple: boolean; onClick: () => void; color: string;
+  icon?: string; label: string; labelStyle?: React.CSSProperties;
+}) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={selected}
+      className="funnel-focus w-full flex items-center gap-3.5 rounded-xl px-4 min-h-[58px] py-3 text-left transition-[border-color,box-shadow,transform] duration-150 active:scale-[0.99] hover:border-[#B8C7CD]"
+      style={{
+        background: UI.surface,
+        border: `1px solid ${selected ? color : UI.line}`,
+        boxShadow: selected ? `0 0 0 1px ${color}, 0 8px 20px -12px color-mix(in srgb, ${color} 70%, transparent)` : "0 1px 2px rgba(16,24,32,0.04)",
+      }}>
+      <ChoiceIcon icon={icon} color={selected ? color : UI.muted} />
+      <span className="flex-1 min-w-0 text-[16px] font-semibold leading-snug" style={{ color: UI.ink, ...labelStyle }}>{label}</span>
+      <span aria-hidden className={`w-[22px] h-[22px] flex-shrink-0 flex items-center justify-center transition-all duration-150 ${multiple ? "rounded-md" : "rounded-full"}`}
+        style={{ border: selected ? `${multiple ? 1.5 : 7}px solid ${color}` : "1.5px solid #B8C7CD", background: multiple && selected ? color : "transparent" }}>
+        {multiple && selected && (
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+        )}
+      </span>
+    </button>
+  );
+}
+
+function btnOverrides(c: BlockContent): React.CSSProperties {
+  return {
+    ...((c.btn_bg as string) ? { background: c.btn_bg as string } : {}),
+    ...((c.btn_color as string) ? { color: c.btn_color as string } : {}),
+    ...((c.btn_radius as number) != null ? { borderRadius: `${c.btn_radius}px` } : {}),
+    ...((c.btn_font_size as number) ? { fontSize: `${c.btn_font_size}px` } : {}),
+  };
 }
 
 // ─── Block Renderer ───────────────────────────────────────────────────────────
 
 function BlockRenderer({
-  block, color, textColor, branding, language, answers, onToggleChoice, onAdvance,
+  block, color, textColor, language, answers, onToggleChoice, onAdvance,
   form, onFormChange, consent, onConsentChange, aiConsent, onAiConsentChange, consentText,
-  cvFile, onCvChange, submitting, onSubmit, submitted, submitError,
+  cvFile, onCvChange, submitting, onSubmit, submitError,
 }: {
   block: Block; color: string; textColor: string; branding: FunnelBranding;
   language: string;
@@ -936,30 +1318,29 @@ function BlockRenderer({
   submitError: string | null;
 }) {
   const c = block.content;
+  const [tried, setTried] = useState(false);
+  // Einfachauswahl geht nach dem Tippen von selbst weiter; die kurze Pause
+  // zeigt die Auswahl (und im Ticket-Layout, wie sie ins Ticket wandert).
+  const pickAndGo = (value: string) => { onToggleChoice(value, "single"); setTimeout(onAdvance, 320); };
 
   // ── PROFILE HEADER ──
   if (block.type === "profile_header") {
     return (
-      <div className="flex flex-col items-center text-center px-6 pt-8 pb-6">
+      <div className="flex flex-col items-center text-center px-5 pt-4 pb-6">
         {c.image_url ? (
-          <img src={c.image_url} className="w-16 h-16 rounded-full object-cover mb-3 border-4 border-white shadow-md" alt="" />
-        ) : (
-          <div className="w-16 h-16 rounded-full bg-gray-100 mb-3 flex items-center justify-center border-4 border-white shadow-md">
-            <span className="text-2xl text-gray-300">👤</span>
-          </div>
-        )}
+          <img src={c.image_url} className="w-[72px] h-[72px] rounded-full object-cover mb-3" style={{ boxShadow: `0 0 0 3px ${UI.surface}, 0 0 0 5px ${color}` }} alt="" />
+        ) : null}
         {(c.name || c.title_text) && (
-          <div className="mb-3">
-            {c.name && <div className="font-bold" style={{ fontSize: sizeMap[(c.name_size as string) ?? "md"], color: (c.name_color as string) || "#111827" }}>{c.name}</div>}
-            {c.title_text && <div style={{ fontSize: sizeMap[(c.title_size as string) ?? "sm"], color: (c.title_color as string) || color }}>{c.title_text}</div>}
+          <div className="mb-4">
+            {c.name && <div className="font-semibold" style={{ fontSize: sizeMap[(c.name_size as string) ?? "md"], color: (c.name_color as string) || UI.ink }}>{c.name}</div>}
+            {c.title_text && <div style={{ fontSize: sizeMap[(c.title_size as string) ?? "sm"], color: (c.title_color as string) || UI.muted }}>{c.title_text}</div>}
           </div>
         )}
-        <h1 className="font-black leading-tight mb-2" style={{ fontSize: (c.headline_font_size as number) ? `${c.headline_font_size}px` : headlineSizeMap[(c.headline_size as string) ?? "lg"], color: (c.headline_color as string) || "#111827", textAlign: ((c.headline_align as string) ?? "center") as "left" | "center" | "right", ...((c.headline_font as string) ? { fontFamily: fontVarMap[c.headline_font as string] } : {}) }}>{renderTextWithIcons((c.headline as string) ?? "")}</h1>
-        {c.subtext && <p className="mb-5 leading-relaxed" style={{ fontSize: (c.subtext_font_size as number) ? `${c.subtext_font_size}px` : sizeMap[(c.subtext_size as string) ?? "md"], color: (c.subtext_color as string) || "#6B7280", textAlign: ((c.subtext_align as string) ?? "center") as "left" | "center" | "right", ...((c.subtext_font as string) ? { fontFamily: fontVarMap[c.subtext_font as string] } : {}) }}>{renderTextWithIcons((c.subtext as string) ?? "")}</p>}
-        <button onClick={onAdvance} className="w-full py-4 font-black text-sm shadow-sm active:scale-95 transition-transform"
-          style={{ background: (c.btn_bg as string) || color, color: (c.btn_color as string) || textColor, borderRadius: (c.btn_radius as number) != null ? `${c.btn_radius}px` : "16px" }}>
-          {renderTextWithIcons((c.cta_text as string) || "Jetzt bewerben →")}
-        </button>
+        <h1 className="leading-[1.1] mb-3" style={{ fontFamily: "var(--fh)", fontWeight: 600, letterSpacing: "-0.01em", textWrap: "balance", fontSize: (c.headline_font_size as number) ? `${c.headline_font_size}px` : (c.headline_size as string) ? headlineSizeMap[c.headline_size as string] : "clamp(1.75rem, 7vw, 2.25rem)", color: (c.headline_color as string) || UI.ink, textAlign: ((c.headline_align as string) ?? "center") as "left" | "center" | "right", ...((c.headline_font as string) ? { fontFamily: fontVarMap[c.headline_font as string] } : {}) }}>{renderTextWithIcons((c.headline as string) ?? "")}</h1>
+        {c.subtext && <p className="mb-6 leading-relaxed" style={{ fontSize: (c.subtext_font_size as number) ? `${c.subtext_font_size}px` : (c.subtext_size as string) ? sizeMap[c.subtext_size as string] : "1rem", color: (c.subtext_color as string) || UI.body, textAlign: ((c.subtext_align as string) ?? "center") as "left" | "center" | "right", ...((c.subtext_font as string) ? { fontFamily: fontVarMap[c.subtext_font as string] } : {}) }}>{renderTextWithIcons((c.subtext as string) ?? "")}</p>}
+        <PrimaryButton onClick={onAdvance} color={color} textColor={textColor} style={btnOverrides(c)}>
+          {renderTextWithIcons((c.cta_text as string) || t(language, "weiter"))}
+        </PrimaryButton>
       </div>
     );
   }
@@ -967,14 +1348,11 @@ function BlockRenderer({
   // ── WELCOME ──
   if (block.type === "welcome") {
     return (
-      <div className="flex flex-col items-center text-center px-6 py-10">
-        <div className="text-5xl mb-4">{c.emoji || "👋"}</div>
-        <h2 className="font-black mb-3" style={{ fontSize: headlineSizeMap[c.headline_size ?? "lg"], color: c.headline_color || "#111827", textAlign: (c.headline_align ?? "center") as "left" | "center" | "right" }}>{renderTextWithIcons((c.headline as string) ?? "")}</h2>
-        {c.subtext && <p className="leading-relaxed mb-6" style={{ fontSize: sizeMap[c.subtext_size ?? "md"], color: c.subtext_color || "#6B7280", textAlign: (c.subtext_align ?? "center") as "left" | "center" | "right" }}>{renderTextWithIcons((c.subtext as string) ?? "")}</p>}
-        <button onClick={onAdvance} className="w-full py-4 font-black text-sm"
-          style={{ background: (c.btn_bg as string) || color, color: (c.btn_color as string) || textColor, borderRadius: (c.btn_radius as number) != null ? `${c.btn_radius}px` : "16px" }}>
-          Weiter →
-        </button>
+      <div className="flex flex-col px-5 pt-4 pb-6">
+        {c.emoji && <div className="text-4xl mb-4" aria-hidden>{c.emoji}</div>}
+        <h2 className="mb-3" style={headlineStyle(c, "headline", { lineHeight: 1.12 })}>{renderTextWithIcons((c.headline as string) ?? "")}</h2>
+        {c.subtext && <p className="leading-relaxed mb-6" style={{ fontSize: c.subtext_size ? sizeMap[c.subtext_size] : "1rem", color: c.subtext_color || UI.body, textAlign: (c.subtext_align ?? "left") as "left" | "center" | "right" }}>{renderTextWithIcons((c.subtext as string) ?? "")}</p>}
+        <PrimaryButton onClick={onAdvance} color={color} textColor={textColor} style={btnOverrides(c)}>{t(language, "weiter")}</PrimaryButton>
       </div>
     );
   }
@@ -982,35 +1360,24 @@ function BlockRenderer({
   // ── MULTIPLE CHOICE ──
   if (block.type === "multiple_choice") {
     const sel = c.selection ?? "single";
+    const multiple = sel === "multiple";
     const hasSelection = answers.length > 0;
     return (
-      <div className="px-5 py-6">
-        <h2 className="font-black mb-1" style={{ ...headlineStyle(c, "question", { lineHeight: 1.2 }) }}>{renderTextWithIcons((c.question as string) || "Frage")}</h2>
-        {sel === "multiple" && <p className="text-xs text-gray-400 mb-3">Mehrere Antworten möglich</p>}
-        <div className="grid grid-cols-2 gap-2 mb-4">
-          {(c.items ?? []).map((item) => {
-            const selected = answers.includes(item.value);
-            return (
-              <button
-                key={item.id}
-                onClick={() => onToggleChoice(item.value, sel)}
-                className="flex items-center gap-2.5 rounded-2xl px-3 py-3.5 border-2 text-left transition-all active:scale-95"
-                style={{ borderColor: selected ? color : "#E5E7EB", background: selected ? color + "15" : "white" }}
-              >
-                <span className="material-symbols-outlined text-base" style={{ color: selected ? color : "#9CA3AF" }}>{item.icon || "check"}</span>
-                <span style={{ ...tileLabelStyle(null, c, { color: "#111827", align: "left", lineHeight: 1.2 }), fontWeight: 600 }}>{item.label}</span>
-              </button>
-            );
-          })}
+      <div role="group" aria-label={(c.question as string) || undefined} className="px-5 pt-2 pb-4">
+        {(c.question as string) && <h2 className="mb-1.5" style={headlineStyle(c, "question", { lineHeight: 1.15 })}>{renderTextWithIcons(c.question as string)}</h2>}
+        {multiple && <p className="text-[13px] mb-1" style={{ color: UI.muted }}>{t(language, "multiple_hint")}</p>}
+        <div className="flex flex-col gap-2.5 mt-4">
+          {(c.items ?? []).map((item) => (
+            <ChoiceRow key={item.id} selected={answers.includes(item.value)} multiple={multiple} color={color}
+              icon={item.icon} label={item.label}
+              labelStyle={(c.tile_label_font_size || c.tile_label_size || c.tile_label_color || c.tile_label_font) ? tileLabelStyle(null, c, { color: UI.ink, align: "left", lineHeight: 1.25 }) : undefined}
+              onClick={() => (multiple ? onToggleChoice(item.value, "multiple") : pickAndGo(item.value))} />
+          ))}
         </div>
-        {(sel === "single" ? hasSelection : true) && (
-          <button
-            onClick={onAdvance}
-            className="w-full py-4 font-black text-sm transition-all active:scale-95"
-            style={{ background: hasSelection ? ((c.btn_bg as string) || color) : "#F3F4F6", color: hasSelection ? ((c.btn_color as string) || textColor) : "#9CA3AF", borderRadius: (c.btn_radius as number) != null ? `${c.btn_radius}px` : "16px" }}
-          >
-            {renderTextWithIcons((c.cta as string) || "Weiter →")}
-          </button>
+        {multiple && (
+          <PrimaryButton onClick={onAdvance} disabled={!hasSelection} color={color} textColor={textColor} className="mt-5" style={btnOverrides(c)}>
+            {renderTextWithIcons((c.cta as string) || t(language, "weiter"))}
+          </PrimaryButton>
         )}
       </div>
     );
@@ -1019,9 +1386,9 @@ function BlockRenderer({
   // ── IMAGE CHOICE ──
   if (block.type === "image_choice") {
     return (
-      <div className="px-5 py-6">
-        <h2 className="font-black mb-3" style={{ ...headlineStyle(c, "question", { lineHeight: 1.2 }) }}>{renderTextWithIcons((c.question as string) || "Frage")}</h2>
-        <div className="grid grid-cols-2 gap-2 mb-4">
+      <div className="px-5 pt-2 pb-4">
+        {(c.question as string) && <h2 className="mb-4" style={headlineStyle(c, "question", { lineHeight: 1.15 })}>{renderTextWithIcons(c.question as string)}</h2>}
+        <div className="grid grid-cols-2 gap-3">
           {(c.items ?? []).map((item) => {
             const selected = answers.includes(item.value);
             const bar = resolveBar(item, c);
@@ -1029,32 +1396,30 @@ function BlockRenderer({
             return (
               <button
                 key={item.id}
-                onClick={() => { onToggleChoice(item.value, "single"); setTimeout(onAdvance, 300); }}
-                className="relative rounded-2xl overflow-hidden border-3 transition-all active:scale-95"
-                style={{ aspectRatio: "1", border: `3px solid ${selected ? color : "transparent"}` }}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => pickAndGo(item.value)}
+                className="funnel-focus relative rounded-xl overflow-hidden transition-[box-shadow,transform] duration-150 active:scale-[0.98]"
+                style={{ aspectRatio: "1", boxShadow: selected ? `0 0 0 3px ${color}` : `0 0 0 1px ${UI.line}` }}
               >
                 {item.image_url ? (
-                  <img src={item.image_url} className="w-full h-full object-cover" alt={item.label} />
+                  <img src={item.image_url} className="w-full h-full object-cover" alt="" />
                 ) : (
-                  <div className="w-full h-full bg-gray-100 flex items-center justify-center">
-                    <span className="text-3xl text-gray-300">🖼</span>
+                  <div className="w-full h-full flex items-center justify-center" style={{ background: UI.neutralBtn }}>
+                    <span aria-hidden className="material-symbols-outlined text-3xl" style={{ color: UI.muted }}>image</span>
                   </div>
                 )}
                 <div
                   className="absolute bottom-0 flex items-center justify-center"
                   style={{
-                    left: `${widthInset}%`,
-                    right: `${widthInset}%`,
+                    left: `${widthInset}%`, right: `${widthInset}%`,
                     background: hexToRgba(bar.bgColor ?? color, bar.opacity),
-                    paddingTop: `${bar.padY}px`,
-                    paddingBottom: `${bar.padY}px`,
-                    paddingLeft: `${bar.padX}px`,
-                    paddingRight: `${bar.padX}px`,
+                    padding: `${bar.padY}px ${bar.padX}px`,
                     borderRadius: `${bar.radius}px`,
                     ...(bar.height != null ? { height: `${bar.height}px` } : {}),
                   }}
                 >
-                  <span style={{ ...tileLabelStyle(item, c, { color: textColor, align: "center", lineHeight: 1.15 }), fontWeight: "bold", display: "block", width: "100%" }}>{item.label}</span>
+                  <span style={{ ...tileLabelStyle(item, c, { color: textColor, align: "center", lineHeight: 1.15 }), fontWeight: 600, display: "block", width: "100%" }}>{item.label}</span>
                 </div>
               </button>
             );
@@ -1067,23 +1432,13 @@ function BlockRenderer({
   // ── LIST CHOICE ──
   if (block.type === "list_choice") {
     return (
-      <div className="px-5 py-6">
-        <h2 className="font-black mb-3" style={{ ...headlineStyle(c, "question", { lineHeight: 1.2 }) }}>{renderTextWithIcons((c.question as string) || "Frage")}</h2>
-        <div className="space-y-2">
-          {(c.items ?? []).map((item) => {
-            const selected = answers.includes(item.value);
-            return (
-              <button
-                key={item.id}
-                onClick={() => { onToggleChoice(item.value, "single"); setTimeout(onAdvance, 300); }}
-                className="w-full flex items-center gap-3 rounded-2xl px-4 py-3.5 transition-all active:scale-95 text-left"
-                style={{ background: selected ? color : "#F3F4F6", color: selected ? textColor : "#111827" }}
-              >
-                <span className="material-symbols-outlined text-base" style={{ color: selected ? textColor : "#9CA3AF" }}>{item.icon || "arrow_right"}</span>
-                <span className="text-sm font-semibold">{item.label}</span>
-              </button>
-            );
-          })}
+      <div className="px-5 pt-2 pb-4">
+        {(c.question as string) && <h2 className="mb-4" style={headlineStyle(c, "question", { lineHeight: 1.15 })}>{renderTextWithIcons(c.question as string)}</h2>}
+        <div className="flex flex-col gap-2.5">
+          {(c.items ?? []).map((item) => (
+            <ChoiceRow key={item.id} selected={answers.includes(item.value)} multiple={false} color={color}
+              icon={item.icon} label={item.label} onClick={() => pickAndGo(item.value)} />
+          ))}
         </div>
       </div>
     );
@@ -1098,111 +1453,76 @@ function BlockRenderer({
     const aiConsentText = typeof c.ai_consent_text === "string" ? c.ai_consent_text.trim() : "";
     const aiConsentRequired = aiConsentText.length > 0;
     const isValid = nameValid && form.email && consent && (aiConsentRequired ? aiConsent : true);
+    const F = (icon: string, placeholder: string, fieldKey: string, type = "text") =>
+      <FieldRow icon={icon} placeholder={placeholder} fieldKey={fieldKey} type={type} form={form} onFormChange={onFormChange} />;
     return (
-      <div className="px-5 py-6">
-        <h2 className="font-black mb-4" style={{ ...headlineStyle(c, "headline", { lineHeight: 1.2 }) }}>{renderTextWithIcons((c.headline as string) || "Deine Kontaktdaten")}</h2>
-        <div className="space-y-3 mb-4">
+      <div className="px-5 pt-2 pb-4">
+        <h2 className="mb-5" style={headlineStyle(c, "headline", { lineHeight: 1.15 })}>{renderTextWithIcons((c.headline as string) || t(language, "contact_form_headline"))}</h2>
+        <div className="flex flex-col gap-2.5 mb-5">
           {c.show_name_split ? (
             <>
-              <FieldRow emoji="👤" placeholder="Vorname" fieldKey="first_name" form={form} onFormChange={onFormChange} />
-              <FieldRow emoji="👤" placeholder="Nachname" fieldKey="last_name" form={form} onFormChange={onFormChange} />
+              {F("person", t(language, "f_first_name"), "first_name")}
+              {F("person", t(language, "f_last_name"), "last_name")}
             </>
-          ) : (
-            <FieldRow emoji="👋" placeholder="Vollständiger Name" fieldKey="name" form={form} onFormChange={onFormChange} />
-          )}
-          <FieldRow emoji="📧" placeholder="E-Mail Adresse" fieldKey="email" type="email" form={form} onFormChange={onFormChange} />
-          <FieldRow emoji="📱" placeholder="Telefonnummer" fieldKey="phone" type="tel" form={form} onFormChange={onFormChange} />
-          {(c.show_city as boolean) && <FieldRow emoji="📍" placeholder="Deine Stadt" fieldKey="city" form={form} onFormChange={onFormChange} />}
-          {(c.show_linkedin as boolean) && <FieldRow emoji="🔗" placeholder="LinkedIn Profil-URL" fieldKey="linkedin" type="url" form={form} onFormChange={onFormChange} />}
-          {(c.show_current_job as boolean) && <FieldRow emoji="💼" placeholder="Aktueller Jobtitel" fieldKey="current_job" form={form} onFormChange={onFormChange} />}
-          {(c.show_current_employer as boolean) && <FieldRow emoji="🏢" placeholder="Aktueller Arbeitgeber" fieldKey="current_employer" form={form} onFormChange={onFormChange} />}
-          {(c.show_start_date as boolean) && <FieldRow emoji="📅" placeholder="Frühester Starttermin" fieldKey="start_date" type="date" form={form} onFormChange={onFormChange} />}
-          {(c.show_salary as boolean) && <FieldRow emoji="💰" placeholder="Gehaltsvorstellung (z.B. 50.000 €)" fieldKey="salary" form={form} onFormChange={onFormChange} />}
-          {(c.show_experience_years as boolean) && <FieldRow emoji="⏱️" placeholder="Berufserfahrung (Jahre)" fieldKey="experience_years" type="number" form={form} onFormChange={onFormChange} />}
-          {(c.show_education as boolean) && <FieldRow emoji="🎓" placeholder="Ausbildung / Abschluss" fieldKey="education" form={form} onFormChange={onFormChange} />}
+          ) : F("person", t(language, "f_name"), "name")}
+          {F("mail", t(language, "f_email"), "email", "email")}
+          {F("call", t(language, "f_phone"), "phone", "tel")}
+          {(c.show_city as boolean) && F("location_on", t(language, "f_city"), "city")}
+          {(c.show_linkedin as boolean) && F("link", "LinkedIn Profil-URL", "linkedin", "url")}
+          {(c.show_current_job as boolean) && F("work", "Aktueller Jobtitel", "current_job")}
+          {(c.show_current_employer as boolean) && F("apartment", "Aktueller Arbeitgeber", "current_employer")}
+          {(c.show_start_date as boolean) && F("event", "Frühester Starttermin", "start_date", "date")}
+          {(c.show_salary as boolean) && F("payments", "Gehaltsvorstellung (z.B. 50.000 €)", "salary")}
+          {(c.show_experience_years as boolean) && F("schedule", "Berufserfahrung (Jahre)", "experience_years", "number")}
+          {(c.show_education as boolean) && F("school", "Ausbildung / Abschluss", "education")}
           {(c.show_drivers_license as boolean) && (
-            <div className="flex items-center gap-3 border-2 border-gray-200 rounded-2xl px-4 py-3">
-              <span className="text-lg">🚗</span>
-              <select value={form.drivers_license ?? ""} onChange={(e) => onFormChange({ drivers_license: e.target.value })}
-                className="flex-1 text-sm text-gray-900 outline-none bg-transparent">
-                <option value="">Führerschein vorhanden?</option>
-                <option value="yes">Ja</option>
-                <option value="no">Nein</option>
-              </select>
-            </div>
+            <SelectRow icon="directions_car" label="Führerschein vorhanden?" value={form.drivers_license ?? ""}
+              onChange={(v) => onFormChange({ drivers_license: v })} options={[["yes", "Ja"], ["no", "Nein"]]} />
           )}
-          {(c.show_travel as boolean) && <FieldRow emoji="✈️" placeholder="Reisebereitschaft (z.B. 30%)" fieldKey="travel" form={form} onFormChange={onFormChange} />}
+          {(c.show_travel as boolean) && F("flight", "Reisebereitschaft (z.B. 30%)", "travel")}
           {(c.show_relocate as boolean) && (
-            <div className="flex items-center gap-3 border-2 border-gray-200 rounded-2xl px-4 py-3">
-              <span className="text-lg">🏠</span>
-              <select value={form.relocate ?? ""} onChange={(e) => onFormChange({ relocate: e.target.value })}
-                className="flex-1 text-sm text-gray-900 outline-none bg-transparent">
-                <option value="">Umzugsbereitschaft?</option>
-                <option value="yes">Ja</option>
-                <option value="no">Nein</option>
-                <option value="maybe">Vielleicht</option>
-              </select>
-            </div>
+            <SelectRow icon="home" label="Umzugsbereitschaft?" value={form.relocate ?? ""}
+              onChange={(v) => onFormChange({ relocate: v })} options={[["yes", "Ja"], ["no", "Nein"], ["maybe", "Vielleicht"]]} />
           )}
-          {(c.show_skills as boolean) && <FieldRow emoji="⚡" placeholder="Hauptkompetenzen / Skills" fieldKey="skills" form={form} onFormChange={onFormChange} />}
-          {(c.show_languages as boolean) && <FieldRow emoji="🌍" placeholder="Sprachen (z.B. DE C2, EN B2)" fieldKey="languages" form={form} onFormChange={onFormChange} />}
-          {(c.show_portfolio as boolean) && <FieldRow emoji="🔗" placeholder="Portfolio / Website / GitHub" fieldKey="portfolio" type="url" form={form} onFormChange={onFormChange} />}
-          {(c.show_source as boolean) && <FieldRow emoji="👀" placeholder="Wie hast du uns gefunden?" fieldKey="source" form={form} onFormChange={onFormChange} />}
-          {(c.show_position_interest as boolean) && <FieldRow emoji="🎯" placeholder="Interesse an Position" fieldKey="position_interest" form={form} onFormChange={onFormChange} />}
+          {(c.show_skills as boolean) && F("bolt", "Hauptkompetenzen / Skills", "skills")}
+          {(c.show_languages as boolean) && F("translate", "Sprachen (z.B. DE C2, EN B2)", "languages")}
+          {(c.show_portfolio as boolean) && F("link", "Portfolio / Website / GitHub", "portfolio", "url")}
+          {(c.show_source as boolean) && F("visibility", "Wie hast du uns gefunden?", "source")}
+          {(c.show_position_interest as boolean) && F("target", "Interesse an Position", "position_interest")}
           {c.show_cv_upload && (
-            <label className="flex items-center gap-3 border-2 border-dashed border-gray-200 rounded-2xl px-4 py-3 cursor-pointer hover:border-gray-300 transition-colors">
-              <span className="text-lg">📎</span>
-              <div className="flex-1">
+            <label className="funnel-field flex items-center gap-3 rounded-xl px-4 min-h-[60px] py-3 cursor-pointer transition-colors hover:border-[#B8C7CD]"
+              style={{ background: UI.surface, border: `1px dashed #B8C7CD` }}>
+              <span aria-hidden className="material-symbols-outlined text-[20px]" style={{ color: cvFile ? color : UI.muted }}>{cvFile ? "description" : "upload_file"}</span>
+              <div className="flex-1 min-w-0">
                 {cvFile ? (
-                  <span className="text-sm text-gray-900 font-medium">{cvFile.name}</span>
+                  <span className="text-[15px] font-medium truncate block" style={{ color: UI.ink }}>{cvFile.name}</span>
                 ) : (
                   <>
-                    <div className="text-sm text-gray-500 font-medium">Lebenslauf hochladen (optional)</div>
-                    <div className="text-xs text-gray-400">max. 5MB · PDF, DOCX, JPG, PNG</div>
+                    <div className="text-[15px] font-medium" style={{ color: UI.ink }}>Lebenslauf hochladen (optional)</div>
+                    <div className="text-[12px]" style={{ color: UI.muted }}>max. 5MB · PDF, DOCX, JPG, PNG</div>
                   </>
                 )}
               </div>
-              <input type="file" accept=".pdf,.docx,.jpg,.jpeg,.png" className="hidden" onChange={(e) => onCvChange(e.target.files?.[0] ?? null)} />
+              <input type="file" accept=".pdf,.docx,.jpg,.jpeg,.png" className="sr-only" onChange={(e) => onCvChange(e.target.files?.[0] ?? null)} />
             </label>
           )}
         </div>
-        {/* Consent */}
-        <button
-          onClick={() => onConsentChange(!consent)}
-          className="flex items-start gap-3 text-left w-full mb-5"
-        >
-          <div
-            className="w-5 h-5 rounded-md border-2 flex-shrink-0 mt-0.5 flex items-center justify-center transition-all"
-            style={{ borderColor: consent ? color : "#D1D5DB", background: consent ? color : "white" }}
-          >
-            {consent && <span className="text-white text-xs font-black">✓</span>}
-          </div>
-          <span style={vtileTextStyle(c, "consent", { color: "#6B7280", align: "left", lineHeight: 1.5 })}>
+        <div className="flex flex-col gap-1 mb-4">
+          <ConsentRow checked={consent} onChange={onConsentChange} color={color} textColor={textColor}
+            style={vtileTextStyle(c, "consent", { color: UI.body, align: "left", lineHeight: 1.5 })}>
             {renderTextWithLinks((c.consent_text as string) || consentText || "Ich stimme der Datenschutzerklärung zu und erkläre mich einverstanden, dass meine Daten zur Bearbeitung meiner Bewerbung verwendet werden.")}
-          </span>
-        </button>
-        {/* AI-Consent — zweite Checkbox, sichtbar nur wenn block.content.ai_consent_text gepflegt.
-            Style-Key "ai_consent" — der Operator kann Size/Color/Align separat
-            vom Standard-Datenschutz-Consent über den Editor setzen. */}
-        {aiConsentRequired && (
-          <button
-            onClick={() => onAiConsentChange(!aiConsent)}
-            className="flex items-start gap-3 text-left w-full mb-5"
-          >
-            <div
-              className="w-5 h-5 rounded-md border-2 flex-shrink-0 mt-0.5 flex items-center justify-center transition-all"
-              style={{ borderColor: aiConsent ? color : "#D1D5DB", background: aiConsent ? color : "white" }}
-            >
-              {aiConsent && <span className="text-white text-xs font-black">✓</span>}
-            </div>
-            <span style={vtileTextStyle(c, "ai_consent", { color: "#6B7280", align: "left", lineHeight: 1.5 })}>
+          </ConsentRow>
+          {/* AI-Consent — zweite Checkbox, sichtbar nur wenn block.content.ai_consent_text gepflegt. */}
+          {aiConsentRequired && (
+            <ConsentRow checked={aiConsent} onChange={onAiConsentChange} color={color} textColor={textColor}
+              style={vtileTextStyle(c, "ai_consent", { color: UI.body, align: "left", lineHeight: 1.5 })}>
               {renderTextWithLinks(aiConsentText)}
-            </span>
-          </button>
-        )}
-        {!isValid && (form.name || form.email) && (
-          <p className="text-xs text-red-500 mb-3 text-center">
-            {!form.name
+            </ConsentRow>
+          )}
+        </div>
+        {!isValid && tried && (
+          <p role="alert" className="text-[13px] mb-3" style={{ color: UI.danger }}>
+            {!nameValid
               ? t(language, "name_missing")
               : !form.email
                 ? t(language, "email_missing")
@@ -1212,18 +1532,13 @@ function BlockRenderer({
           </p>
         )}
         {submitError && (
-          <div className="mb-3 px-3 py-2 rounded-xl border border-red-200 bg-red-50 text-xs text-red-700 leading-relaxed">
+          <div role="alert" className="mb-3 px-3.5 py-2.5 rounded-xl text-[13px] leading-relaxed" style={{ background: UI.dangerBg, color: UI.danger }}>
             {submitError}
           </div>
         )}
-        <button
-          onClick={onSubmit}
-          disabled={!isValid || submitting}
-          className="w-full py-4 font-black text-sm transition-all active:scale-95 disabled:opacity-50"
-          style={{ background: (c.btn_bg as string) || color, color: (c.btn_color as string) || textColor, borderRadius: (c.btn_radius as number) != null ? `${c.btn_radius}px` : "16px" }}
-        >
+        <PrimaryButton onClick={() => (isValid ? void onSubmit() : setTried(true))} disabled={submitting} color={color} textColor={textColor} style={btnOverrides(c)}>
           {submitting ? t(language, "sending") : c.cta_text || t(language, "submit_default")}
-        </button>
+        </PrimaryButton>
       </div>
     );
   }
@@ -1231,12 +1546,13 @@ function BlockRenderer({
   // ── TEXT ──
   if (block.type === "text") {
     return (
-      <div className="px-5 py-3">
-        <p className={`leading-relaxed ${c.bold ? "font-bold" : ""}`}
+      <div className="px-5 py-2">
+        <p className={`leading-relaxed ${c.bold ? "font-semibold" : ""}`}
           style={{
             fontSize: (c.text_font_size as number) ? `${c.text_font_size}px` : sizeMap[(c.text_size as string) ?? (c.size as string) ?? "md"],
-            color: (c.text_color as string) || (c.color as string) || "#374151",
+            color: (c.text_color as string) || (c.color as string) || UI.body,
             textAlign: ((c.text_align as string) || (c.align as string) || "left") as "left" | "center" | "right",
+            textWrap: "pretty",
             ...((c.text_font as string) ? { fontFamily: fontVarMap[c.text_font as string] } : {}),
           }}>
           {renderTextWithIcons((c.content as string) ?? "")}
@@ -1249,35 +1565,29 @@ function BlockRenderer({
   if (block.type === "button") {
     const customWidth = c.btn_width as string | undefined;
     const customPadding = c.btn_padding as number | undefined;
+    const outline = c.style === "outline";
     return (
       <div className="px-5 py-3">
-        <button
-          onClick={onAdvance}
-          className={`font-black text-sm transition-all active:scale-95 ${customWidth ? "" : "w-full"} ${customPadding != null ? "" : "py-4"}`}
+        <PrimaryButton onClick={onAdvance} color={outline ? "transparent" : color} textColor={outline ? color : textColor}
           style={{
-            ...(c.style === "outline"
-              ? { border: `2px solid ${color}`, color: (c.btn_color as string) || color, background: (c.btn_bg as string) || "transparent" }
-              : { background: (c.btn_bg as string) || color, color: (c.btn_color as string) || textColor }),
-            borderRadius: (c.btn_radius as number) != null ? `${c.btn_radius}px` : "16px",
-            ...(customWidth ? { width: cssVal(customWidth, undefined) } : {}),
+            ...(outline ? { boxShadow: `inset 0 0 0 1.5px ${color}` } : {}),
+            ...btnOverrides(c),
+            ...(customWidth ? { width: cssVal(customWidth, undefined), marginInline: "auto", display: "block" } : {}),
             ...(customPadding != null ? { padding: `${customPadding}px` } : {}),
-          }}
-        >
-          {renderTextWithIcons((c.label as string) || "Weiter →")}
-        </button>
+          }}>
+          {renderTextWithIcons((c.label as string) || t(language, "weiter"))}
+        </PrimaryButton>
       </div>
     );
   }
 
   // ── IMAGE ──
   if (block.type === "image" && c.url) {
-    // full_bleed: kein Padding rundherum, keine abgerundeten Ecken → echte
-    // randlose Full-Width-Optik (Hero-Image-Style). Default-Verhalten (false)
-    // bleibt mit Padding + optional rounded.
+    // full_bleed: randlos, ohne Rundung (Hero-Bild).
     const fullBleed = c.full_bleed === true;
     return (
       <div className={fullBleed ? "" : "px-5 py-3"}>
-        <img src={c.url as string} alt={(c.alt as string) ?? ""} className={`${c.rounded && !fullBleed ? "rounded-2xl" : ""}`}
+        <img src={c.url as string} alt={(c.alt as string) ?? ""} className={`${c.rounded !== false && !fullBleed ? "rounded-xl" : ""}`}
           style={{
             width: (c.img_width as string) || "100%",
             height: (c.img_height as string) || "auto",
@@ -1300,20 +1610,13 @@ function BlockRenderer({
       "aspect-video";
     return (
       <div className="px-5 py-3">
-        <div
-          className={`${aspectClass} w-full overflow-hidden rounded-2xl bg-black`}
-          style={{ maxWidth: (c.video_max_width as string) || "100%", margin: "0 auto" }}
-        >
+        <div className={`${aspectClass} w-full overflow-hidden rounded-xl bg-black`}
+          style={{ maxWidth: (c.video_max_width as string) || "100%", margin: "0 auto" }}>
           {provider === "direct" ? (
             <video src={embed_url} controls className="w-full h-full" />
           ) : (
-            <iframe
-              src={embed_url}
-              className="w-full h-full"
-              allowFullScreen
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              loading="lazy"
-            />
+            <iframe src={embed_url} className="w-full h-full" allowFullScreen
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" loading="lazy" />
           )}
         </div>
       </div>
@@ -1324,7 +1627,7 @@ function BlockRenderer({
   if (block.type === "divider") {
     return (
       <div className={`px-5 ${c.spacing === "lg" ? "py-6" : c.spacing === "sm" ? "py-2" : "py-4"}`}>
-        <div className="w-full h-px bg-gray-100" />
+        <div className="w-full h-px" style={{ background: UI.line }} />
       </div>
     );
   }
@@ -1332,14 +1635,14 @@ function BlockRenderer({
   // ── RATING ──
   if (block.type === "rating") {
     return (
-      <div className="px-5 py-3 text-center">
-        <div className="flex justify-center gap-1 mb-1">
+      <div className="px-5 py-3 flex items-center gap-2.5">
+        <div className="flex gap-0.5" aria-label={`${c.stars ?? 5} / 5`}>
           {Array.from({ length: c.stars ?? 5 }).map((_, i) => (
-            <span key={i} className="text-lg" style={{ color }}>★</span>
+            <svg key={i} aria-hidden width="18" height="18" viewBox="0 0 24 24" fill={color}><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z" /></svg>
           ))}
         </div>
-        <div className="text-xs text-gray-500">
-          {c.count && <span className="font-bold text-gray-900">{c.count} von </span>}
+        <div className="text-[13px]" style={{ color: UI.muted }}>
+          {c.count && <span className="font-semibold" style={{ color: UI.ink }}>{c.count} von </span>}
           {c.source_text}
         </div>
       </div>
@@ -1349,35 +1652,31 @@ function BlockRenderer({
   // ── LOADING SCREEN ──
   if (block.type === "loading_screen") {
     return (
-      <div className="flex flex-col items-center justify-center py-16 text-center px-6">
-        <div className="w-16 h-16 rounded-full flex items-center justify-center mb-4" style={{ background: color + "20" }}>
-          <span className="material-symbols-outlined text-2xl animate-spin" style={{ color }}>progress_activity</span>
-        </div>
-        <h2 className="font-black text-lg mb-2" style={{ color: c.headline_color || "#111827" }}>{c.headline || "Einen Moment…"}</h2>
-        {c.subtext && <p className="text-sm" style={{ color: c.subtext_color || "#6B7280" }}>{renderTextWithIcons((c.subtext as string) ?? "")}</p>}
+      <div role="status" aria-live="polite" className="flex flex-col items-start px-5 pt-10 pb-12">
+        <div aria-hidden className="w-11 h-11 rounded-full border-[3px] animate-spin mb-6" style={{ borderColor: UI.line, borderTopColor: color }} />
+        <h2 className="mb-2" style={{ fontFamily: "var(--fh)", fontWeight: 600, fontSize: "1.5rem", lineHeight: 1.15, color: c.headline_color || UI.ink }}>{c.headline || "Einen Moment…"}</h2>
+        {c.subtext && <p className="text-[15px] leading-relaxed" style={{ color: c.subtext_color || UI.body }}>{renderTextWithIcons((c.subtext as string) ?? "")}</p>}
       </div>
     );
   }
 
   // ── THANK YOU ──
   if (block.type === "thank_you") {
-    const kickerStyle = vtileTextStyle(c, "kicker", { color, align: "center", lineHeight: 1.2 });
+    const kickerStyle = vtileTextStyle(c, "kicker", { color, align: "left", lineHeight: 1.2 });
     const headlineStyleObj: React.CSSProperties = {
-      fontSize: (c.headline_font_size as number) ? `${c.headline_font_size}px` : headlineSizeMap[(c.headline_size as string) ?? "md"],
-      color: (c.headline_color as string) || "#111827",
-      textAlign: ((c.headline_align as string) || "center") as "left" | "center" | "right",
+      fontFamily: "var(--fh)", fontWeight: 600, letterSpacing: "-0.01em", textWrap: "balance",
+      fontSize: (c.headline_font_size as number) ? `${c.headline_font_size}px` : (c.headline_size as string) ? headlineSizeMap[c.headline_size as string] : "clamp(1.75rem, 7vw, 2.125rem)",
+      color: (c.headline_color as string) || UI.ink,
+      textAlign: ((c.headline_align as string) || "left") as "left" | "center" | "right",
       ...((c.headline_font as string) ? { fontFamily: fontVarMap[c.headline_font as string] } : {}),
-      ...((c.headline_line_height as number) != null ? { lineHeight: c.headline_line_height as number } : { lineHeight: 1.1 }),
+      lineHeight: (c.headline_line_height as number) ?? 1.1,
     };
-    const subtextStyle = vtileTextStyle(c, "subtext", { color: "#6B7280", align: "center", lineHeight: 1.5 });
+    const subtextStyle = vtileTextStyle(c, "subtext", { color: UI.body, align: "left", lineHeight: 1.55 });
     return (
-      <div className="flex flex-col items-center text-center py-16 px-6">
-        <div className="w-16 h-16 rounded-full flex items-center justify-center mb-4" style={{ background: color }}>
-          <span className="font-black text-2xl" style={{ color: textColor }}>✓</span>
-        </div>
-        <p className="mb-2" style={{ ...kickerStyle, fontWeight: 700 }}>{(c.kicker_text as string) || "Großartige Neuigkeiten!"}</p>
-        <h2 className="font-black mb-3" style={headlineStyleObj}>{(c.headline as string) || "Vielen Dank!"}</h2>
-        {c.subtext && <p style={subtextStyle}>{renderTextWithIcons((c.subtext as string) ?? "")}</p>}
+      <div className="flex flex-col px-5 pt-4 pb-2">
+        {(c.kicker_text as string) && <p className="mb-2 font-semibold" style={kickerStyle}>{c.kicker_text as string}</p>}
+        <h1 className="mb-3" style={headlineStyleObj}>{(c.headline as string) || t(language, "thank_you_heading")}</h1>
+        {c.subtext && <p className="whitespace-pre-line" style={{ fontSize: "1rem", ...subtextStyle }}>{renderTextWithIcons((c.subtext as string) ?? "")}</p>}
       </div>
     );
   }
@@ -1387,15 +1686,17 @@ function BlockRenderer({
     const curAnswer = answers[0] ?? "";
     const isRequired = (c.is_required as boolean) ?? true;
     return (
-      <div className="px-5 py-6" style={(c.block_gap as number) != null ? { display: "flex", flexDirection: "column", gap: `${c.block_gap}px` } : undefined}>
-        <h2 className="font-black" style={{ ...headlineStyle(c, "question", { lineHeight: 1.2 }) }}>{renderTextWithIcons((c.question as string) || "Frage")}</h2>
+      <div className="px-5 pt-2 pb-4 flex flex-col" style={{ gap: (c.block_gap as number) != null ? `${c.block_gap}px` : "16px" }}>
+        {(c.question as string) && <h2 style={headlineStyle(c, "question", { lineHeight: 1.15 })}>{renderTextWithIcons(c.question as string)}</h2>}
         <textarea
           value={curAnswer}
           onChange={(e) => onToggleChoice(e.target.value, "single")}
           rows={4}
+          aria-label={(c.question as string) || "Antwort"}
           placeholder={(c.placeholder as string) || "Deine Antwort hier…"}
-          className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-gray-400 focus:ring-1 focus:ring-gray-300 transition-colors resize-none"
+          className="funnel-field w-full rounded-xl px-4 py-3 text-[16px] placeholder:text-[#71808C] outline-none transition-[border-color,box-shadow] resize-none"
           style={{
+            background: UI.surface, border: `1px solid ${UI.line}`, color: UI.ink,
             minHeight: cssVal((c.textarea_field_height as string), undefined),
             width: cssVal((c.textarea_field_width as string), undefined),
             ...((c.textarea_field_padding as number) != null ? { padding: `${c.textarea_field_padding}px` } : {}),
@@ -1403,19 +1704,9 @@ function BlockRenderer({
             ...((c.textarea_field_bg as string) ? { background: c.textarea_field_bg as string, borderColor: "transparent" } : {}),
           }}
         />
-        <button
-          onClick={onAdvance}
-          disabled={isRequired && !curAnswer.trim()}
-          className="w-full py-4 font-black text-sm transition-all active:scale-95 disabled:opacity-40"
-          style={{
-            background: (c.btn_bg as string) || color,
-            color: (c.btn_color as string) || textColor,
-            borderRadius: (c.btn_radius as number) != null ? `${c.btn_radius}px` : "16px",
-            fontSize: (c.btn_font_size as number) ? `${c.btn_font_size}px` : undefined,
-          }}
-        >
-          {renderTextWithIcons((c.cta as string) || "Weiter →")}
-        </button>
+        <PrimaryButton onClick={onAdvance} disabled={isRequired && !curAnswer.trim()} color={color} textColor={textColor} style={btnOverrides(c)}>
+          {renderTextWithIcons((c.cta as string) || t(language, "weiter"))}
+        </PrimaryButton>
       </div>
     );
   }
@@ -1423,19 +1714,20 @@ function BlockRenderer({
   // ── ICON CARDS ──
   if (block.type === "icon_cards") {
     const cols = (c.card_columns as string) === "1" ? "grid-cols-1" : "grid-cols-2";
+    const fg = (c.card_icon_color as string) || textColor;
     return (
-      <div className="px-5 py-6">
-        <h2 className="font-black mb-4" style={{ ...headlineStyle(c, "question", { align: "center", lineHeight: 1.2 }) }}>{renderTextWithIcons((c.question as string) || "Frage")}</h2>
+      <div className="px-5 pt-2 pb-4">
+        {(c.question as string) && <h2 className="mb-4" style={headlineStyle(c, "question", { lineHeight: 1.15 })}>{renderTextWithIcons(c.question as string)}</h2>}
         <div className={`grid gap-3 ${cols}`}>
           {(c.items ?? []).map((item) => {
             const selected = answers.includes(item.value);
             return (
-              <button key={item.id}
-                onClick={() => { onToggleChoice(item.value, "single"); setTimeout(onAdvance, 300); }}
-                className={`flex flex-col items-center justify-center rounded-2xl py-6 px-4 text-center transition-all active:scale-95 ${selected ? "ring-2 ring-offset-2 ring-gray-900" : ""}`}
-                style={{ background: (c.card_bg as string) || color, minHeight: 100 }}>
-                <span className="material-symbols-outlined text-4xl mb-2" style={{ color: (c.card_icon_color as string) || "#ffffff", fontVariationSettings: "'FILL' 1" }}>{item.icon || "check"}</span>
-                <span className="text-sm font-black" style={{ color: (c.card_icon_color as string) || "#ffffff" }}>{item.label}</span>
+              <button key={item.id} type="button" aria-pressed={selected}
+                onClick={() => pickAndGo(item.value)}
+                className="funnel-focus flex flex-col items-center justify-center rounded-xl py-5 px-4 text-center transition-[transform,box-shadow] duration-150 active:scale-[0.98] min-h-[112px]"
+                style={{ background: (c.card_bg as string) || color, boxShadow: selected ? `0 0 0 3px ${UI.surface}, 0 0 0 5px ${(c.card_bg as string) || color}` : "0 6px 16px -10px rgba(16,24,32,.45)" }}>
+                <span className="mb-2"><ChoiceIcon icon={item.icon || "check"} color={fg} size={34} /></span>
+                <span className="text-[15px] font-semibold leading-snug" style={{ color: fg }}>{item.label}</span>
               </button>
             );
           })}
@@ -1447,64 +1739,58 @@ function BlockRenderer({
   // ── VERTICAL TILES ──
   if (block.type === "vertical_tiles") {
     const showImg = (c.show_vtile_image as boolean) ?? true;
-    const height = (c.vtile_height as number | undefined) ?? 88;
+    const height = (c.vtile_height as number | undefined) ?? 72;
     const width = (c.vtile_width as string) || "100%";
-    const padding = (c.vtile_padding as number | undefined) ?? 16;
-    const radius = (c.vtile_radius as number | undefined) ?? 16;
-    const bg = (c.vtile_bg as string) || "#ffffff";
-    const borderColor = (c.vtile_border as string) || "#E5E7EB";
-    const labelColor = (c.vtile_label_color as string) || "#111827";
+    const padding = (c.vtile_padding as number | undefined) ?? 14;
+    const radius = (c.vtile_radius as number | undefined) ?? 12;
+    const bg = (c.vtile_bg as string) || UI.surface;
+    const borderColor = (c.vtile_border as string) || UI.line;
+    const labelColor = (c.vtile_label_color as string) || UI.ink;
     const imgSize = (c.vtile_image_size as number | undefined) ?? 48;
     const tileShadow = (c.vtile_shadow as string | undefined) ?? "none";
-    const labelStyle = vtileTextStyle(c, "vtile_label", { color: "#111827", align: "left", lineHeight: 1.2 });
-    const sublabelStyle = vtileTextStyle(c, "vtile_sublabel", { color: "#6B7280", align: "left", lineHeight: 1.2 });
+    const labelStyle = vtileTextStyle(c, "vtile_label", { color: UI.ink, align: "left", lineHeight: 1.25 });
+    const sublabelStyle = vtileTextStyle(c, "vtile_sublabel", { color: UI.muted, align: "left", lineHeight: 1.3 });
     return (
-      <div className="px-5 py-6">
-        <h2 className="font-black mb-4" style={{ ...headlineStyle(c, "question", { lineHeight: 1.2 }) }}>{renderTextWithIcons((c.question as string) || "Frage")}</h2>
-        <div className="flex flex-col gap-3">
+      <div className="px-5 pt-2 pb-4">
+        {(c.question as string) && <h2 className="mb-4" style={headlineStyle(c, "question", { lineHeight: 1.15 })}>{renderTextWithIcons(c.question as string)}</h2>}
+        <div className="flex flex-col gap-2.5">
           {(c.items ?? []).map((item) => {
             const selected = answers.includes(item.value);
             return (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => {
-                  if (selected) return;
-                  onToggleChoice(item.value, "single");
-                  setTimeout(onAdvance, 300);
-                }}
-                className="flex items-center gap-4 mx-auto w-full transition-all active:scale-[0.98] text-left"
+                aria-pressed={selected}
+                onClick={() => { if (!selected) pickAndGo(item.value); }}
+                className="funnel-focus flex items-center gap-4 mx-auto w-full transition-[transform,box-shadow] duration-150 active:scale-[0.99] text-left"
                 style={{
                   background: bg,
-                  border: `1px solid ${borderColor}`,
+                  border: `1px solid ${selected ? color : borderColor}`,
                   borderRadius: `${radius}px`,
                   padding: `${padding}px`,
                   minHeight: `${height}px`,
                   width,
                   maxWidth: "100%",
-                  ...(tileShadow !== "none" ? { boxShadow: shadowMap[tileShadow] } : {}),
+                  boxShadow: selected ? `0 0 0 1px ${color}` : tileShadow !== "none" ? shadowMap[tileShadow] : "0 1px 2px rgba(16,24,32,0.04)",
                 }}
               >
                 {showImg ? (
-                  <div className="flex-shrink-0 rounded-xl bg-gray-100 flex items-center justify-center overflow-hidden" style={{ width: `${imgSize}px`, height: `${imgSize}px` }}>
+                  <div className="flex-shrink-0 rounded-lg flex items-center justify-center overflow-hidden" style={{ width: `${imgSize}px`, height: `${imgSize}px`, background: UI.canvas }}>
                     {item.image_url ? (
                       <img src={item.image_url} alt="" className="w-full h-full object-cover" />
                     ) : (
-                      <span className="material-symbols-outlined text-2xl text-gray-400">{item.icon || "image"}</span>
+                      <ChoiceIcon icon={item.icon || "image"} color={UI.muted} size={26} />
                     )}
                   </div>
                 ) : (
-                  item.icon && (
-                    <span className="material-symbols-outlined flex-shrink-0 text-2xl" style={{ color: labelColor }}>{item.icon}</span>
-                  )
+                  <ChoiceIcon icon={item.icon} color={labelColor} size={24} />
                 )}
                 <div className="flex-1 min-w-0">
-                  <div className="whitespace-pre-wrap break-words" style={{ ...labelStyle, fontWeight: 700 }}>{item.label}</div>
+                  <div className="whitespace-pre-wrap break-words" style={{ ...labelStyle, fontWeight: 600 }}>{item.label}</div>
                   {item.sublabel && <div className="whitespace-pre-wrap break-words" style={{ ...sublabelStyle, marginTop: 2 }}>{item.sublabel}</div>}
                 </div>
-                <span className="material-symbols-outlined text-xl flex-shrink-0" style={{ color: selected ? color : "#9CA3AF" }}>
-                  {selected ? "radio_button_checked" : "radio_button_unchecked"}
-                </span>
+                <span aria-hidden className="w-[22px] h-[22px] rounded-full flex-shrink-0 transition-all duration-150"
+                  style={{ border: selected ? `7px solid ${color}` : "1.5px solid #B8C7CD" }} />
               </button>
             );
           })}
