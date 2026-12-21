@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { notFound, redirect } from "next/navigation";
 import Script from "next/script";
 import { FunnelPlayer } from "./funnel-player";
+import { HERO_OVERRIDES, resolveFunnelHero } from "@/lib/funnels/hero-image";
 import type { Metadata } from "next";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -142,6 +143,20 @@ export default async function FunnelPage({ params }: { params: Promise<{ slug: s
     .eq("funnel_id", funnel.id)
     .order("page_order");
 
+  // Titelbild wie auf der Showcase-Karte (Override > Angebotsbild > Seite-1-Bild).
+  let offerImage: string | null = null;
+  if (funnel.sales_program_id && !HERO_OVERRIDES[funnel.slug]) {
+    const { data: offer } = await createAdminClient()
+      .from("sales_offers")
+      .select("image_url")
+      .eq("sales_program_id", funnel.sales_program_id)
+      .not("image_url", "is", null)
+      .limit(1)
+      .maybeSingle();
+    offerImage = (offer as { image_url: string | null } | null)?.image_url ?? null;
+  }
+  const heroImage = resolveFunnelHero({ slug: funnel.slug, offerImage, firstPageBlocks: pages?.[0]?.blocks });
+
   // Track view (best-effort, ignore errors)
   try {
     await supabase.from("funnels").update({ views: (funnel.views ?? 0) + 1 }).eq("id", funnel.id);
@@ -163,7 +178,7 @@ export default async function FunnelPage({ params }: { params: Promise<{ slug: s
         `}</Script>
       )}
       {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-      <FunnelPlayer funnel={funnel as any} pages={(pages ?? []) as any} />
+      <FunnelPlayer funnel={funnel as any} pages={(pages ?? []) as any} heroImage={heroImage} />
     </>
   );
 }

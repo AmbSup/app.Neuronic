@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { resolveFunnelHero } from "@/lib/funnels/hero-image";
 import { BundleCard } from "@/components/showcase/bundle-card";
 import { SpeedToLead } from "@/components/showcase/speed-to-lead";
 import { MarketingNav } from "@/app/(marketing)/_components/marketing-nav";
@@ -44,33 +45,6 @@ type FunnelRow = {
   sales_offers?: { image_url: string | null }[];
   funnel_pages?: { blocks: unknown }[];
 };
-
-function extractHeroFromBlocks(blocks: unknown): string | null {
-  if (!Array.isArray(blocks)) return null;
-  for (const b of blocks) {
-    if (!b || typeof b !== "object") continue;
-    const rec = b as { type?: string; content?: Record<string, unknown> };
-    if (
-      rec.type === "image" &&
-      typeof rec.content?.url === "string" &&
-      rec.content.url
-    ) {
-      return rec.content.url;
-    }
-  }
-  for (const b of blocks) {
-    if (!b || typeof b !== "object") continue;
-    const rec = b as { type?: string; content?: Record<string, unknown> };
-    if (
-      rec.type === "profile_header" &&
-      typeof rec.content?.image_url === "string" &&
-      rec.content.image_url
-    ) {
-      return rec.content.image_url;
-    }
-  }
-  return null;
-}
 
 export async function loadBundles(lang: "de" | "en" = "de"): Promise<Bundle[]> {
   const supabase = createAdminClient();
@@ -117,27 +91,6 @@ export async function loadBundles(lang: "de" | "en" = "de"): Promise<Bundle[]> {
   // (z.B. veraltete oder nicht-funktionierende Test-Funnels).
   const EXCLUDED_FROM_SHOWCASE = new Set(["filialleiter-innsbruck"]);
 
-  // Per-Slug Hero-Image-Overrides. Wird VOR der Auto-Pull-Kaskade angewandt
-  // (offer-image > block-image > profile-header). Wenn die im Funnel
-  // gespeicherten Bilder optisch unpassend sind (z.B. Logo statt Hero),
-  // hier ein besseres Bild pinnen. Unsplash-Stock-Bilder sind OK weil's
-  // Showcase ist, keine Production-Funnel-Inhalte.
-  const HERO_OVERRIDES: Record<string, string> = {
-    "photovoltaik-spezial-angebot":
-      "https://images.unsplash.com/photo-1509391366360-2e959784a276?w=1200",
-    "b2b-closer":
-      "https://images.unsplash.com/photo-1521791136064-7986c2920216?w=1200",
-    // Marketing-Dogfood-Funnels: KI-Anruf-Vibe (Headset / Handy / Interview)
-    "demo-sales":
-      "https://images.unsplash.com/photo-1560250097-0b93528c311a?w=1200",
-    "demo-sales-en":
-      "https://images.unsplash.com/photo-1560250097-0b93528c311a?w=1200",
-    "demo-recruiting":
-      "https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=1200",
-    "demo-recruiting-en":
-      "https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=1200",
-  };
-
   const bundles: Bundle[] = data
     .filter(
       (f) =>
@@ -147,23 +100,13 @@ export async function loadBundles(lang: "de" | "en" = "de"): Promise<Bundle[]> {
     )
     .map((f) => {
       const row = f as unknown as FunnelRow;
-      const override = HERO_OVERRIDES[row.slug];
-      const offerImg = row.sales_program_id
-        ? offerImages.get(row.sales_program_id)
-        : null;
-
-      let hero: string | null = override ?? offerImg ?? null;
-      if (!hero) {
-        // Suche auf Page 1
-        const pages = (row.funnel_pages ?? []) as {
-          blocks: unknown;
-          page_order?: number;
-        }[];
-        const firstPage =
-          pages.find((p) => (p as { page_order?: number }).page_order === 1) ??
-          pages[0];
-        hero = firstPage ? extractHeroFromBlocks(firstPage.blocks) : null;
-      }
+      const pages = (row.funnel_pages ?? []) as { blocks: unknown; page_order?: number }[];
+      const firstPage = pages.find((p) => p.page_order === 1) ?? pages[0];
+      const hero = resolveFunnelHero({
+        slug: row.slug,
+        offerImage: row.sales_program_id ? offerImages.get(row.sales_program_id) : null,
+        firstPageBlocks: firstPage?.blocks,
+      });
 
       const primaryColor = row.branding?.primary_color || "#1A3A6E";
       const funnelType: Bundle["funnel_type"] = row.sales_program_id
