@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import { parseVideoUrl } from "@/lib/video-url-parser";
+import { MarketingNav } from "@/app/(marketing)/_components/marketing-nav";
 
 // Markdown-light-Renderer für Consent-Texte: parst `[Label](https://url)` und
 // gibt React-Fragmente mit echten <a>-Tags zurück. Andere Markdown-Konstrukte
@@ -919,10 +920,10 @@ export function FunnelPlayer({ funnel, pages: rawPages, heroImage = null }: { fu
     if (layout === "field") {
       const persisted = o.intro.length === 0 && firstIntro.length > 0;
       return (
-        <Screen color={color} branding={branding}>
+        <Screen color={color} branding={branding} lang={lang}>
           {testBanner}
-          <div className="flex flex-col min-h-[100dvh] lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,600px)]">
-            <section className="relative overflow-hidden lg:sticky lg:top-0 lg:h-[100dvh] flex flex-col" style={{ background: color, color: textColor }}>
+          <div className="flex flex-col min-h-[calc(100dvh-var(--nav-h))] lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,600px)]">
+            <section className="relative overflow-hidden lg:sticky lg:top-[var(--nav-h)] lg:h-[calc(100dvh-var(--nav-h))] flex flex-col" style={{ background: color, color: textColor }}>
               {hero && <img src={hero} alt="" className="absolute inset-0 w-full h-full object-cover" style={{ opacity: 0.42 }} />}
               <div aria-hidden className="absolute inset-0" style={{ background: `linear-gradient(180deg, color-mix(in srgb, ${color} 62%, transparent) 0%, color-mix(in srgb, ${color} 88%, transparent) 55%, ${color} 100%)` }} />
               <div className="relative flex flex-col flex-1 w-full max-w-[600px] mx-auto lg:mr-0 lg:pr-10">
@@ -957,7 +958,7 @@ export function FunnelPlayer({ funnel, pages: rawPages, heroImage = null }: { fu
       const remaining = stepNo > 0 ? stepPages.length - stepNo : 0;
       const ghosts = Math.min(2, remaining);
       return (
-        <Screen color={color} branding={branding}>
+        <Screen color={color} branding={branding} lang={lang}>
           {testBanner}
           <Column branding={branding}>
             {top("ink", true)}
@@ -981,7 +982,7 @@ export function FunnelPlayer({ funnel, pages: rawPages, heroImage = null }: { fu
 
     // ticket (Standard)
     return (
-      <Screen color={color} branding={branding}>
+      <Screen color={color} branding={branding} lang={lang}>
         {testBanner}
         <Column branding={branding}>
           {top("ink")}
@@ -1089,14 +1090,22 @@ function isPlainWhite(c?: string) {
   return !c || /^#?(fff|ffffff)$/i.test(c.trim()) || c.trim().toLowerCase() === "white";
 }
 
-function Screen({ children, color, branding }: { children: React.ReactNode; color: string; branding: FunnelBranding }) {
+// Über jedem Funnel steht die Neuronic-Menüleiste (Logo, Lösungen, Erklärseite).
+// Ohne Sprachumschalter: Funnels haben kein /en-Pendant unter gleicher Adresse.
+// --nav-h = gemessene Höhe der Leiste (mobil 65 px, ab lg 62,5 px).
+
+function Screen({ children, color, branding, lang }: { children: React.ReactNode; color: string; branding: FunnelBranding; lang: string }) {
   const fonts = fontFamilyMap[branding.font_pair ?? "default"] ?? fontFamilyMap.default;
   // Weiß war früher der Editor-Default; der neue Grund ist das ruhige
   // Neuronic-Canvas. Eigene Farben oder Verläufe aus dem Editor gelten weiter.
   const ground = branding.bg_gradient || (isPlainWhite(branding.bg_color) ? UI.canvas : branding.bg_color);
   return (
-    <div className="funnel-root min-h-[100dvh]"
+    <div className="funnel-root min-h-[100dvh] [--nav-h:65px] lg:[--nav-h:62.5px]"
       style={{ background: ground, ["--fh" as string]: fonts.headline, ["--fb" as string]: fonts.body, ["--brand" as string]: color, fontFamily: fonts.body, color: UI.body }}>
+      {/* contents: kein eigener Kasten, damit sticky am Seitenrand greift; Schrift der Website statt des Funnel-Paars. */}
+      <div className="contents font-body">
+        <MarketingNav lang={lang === "en" ? "en" : "de"} langSwitch={false} />
+      </div>
       {children}
     </div>
   );
@@ -1104,7 +1113,7 @@ function Screen({ children, color, branding }: { children: React.ReactNode; colo
 
 function Column({ children, branding }: { children: React.ReactNode; branding: FunnelBranding }) {
   return (
-    <div className="mx-auto w-full flex flex-col min-h-[100dvh] sm:pt-8" style={{ maxWidth: branding.content_width ?? "520px" }}>
+    <div className="mx-auto w-full flex flex-col min-h-[calc(100dvh-var(--nav-h))] sm:pt-8" style={{ maxWidth: branding.content_width ?? "520px" }}>
       {children}
     </div>
   );
