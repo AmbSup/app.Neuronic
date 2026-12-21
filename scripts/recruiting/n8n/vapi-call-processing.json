@@ -1,0 +1,205 @@
+{
+  "id": "recCallProc001",
+  "name": "Recruiting — Vapi Call Processing",
+  "nodes": [
+    {
+      "id": "recCallProc001-0",
+      "name": "Vapi Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "vapi-end-of-call",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "vapi-end-of-call"
+    },
+    {
+      "id": "recCallProc001-1",
+      "name": "Ist end-of-call-report?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ !!($json.body && $json.body.message && $json.body.message.type === 'end-of-call-report') }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "recCallProc001-2",
+      "name": "Anrufdaten lesen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        200
+      ],
+      "parameters": {
+        "jsCode": "\nconst msg = $input.first().json.body.message;\nconst call = msg.call || {};\nconst vars = (call.assistantOverrides && call.assistantOverrides.variableValues) || {};\nconst meta = call.metadata || {};\nconst artifact = msg.artifact || {};\nconst transcriptMessages = (artifact.messages || [])\n  .filter(m => typeof m.message === 'string' && m.message.trim() !== '' && m.role !== 'system')\n  .map(m => ({ role: m.role, text: m.message.trim() }));\nconst transcriptText = artifact.transcript || transcriptMessages.map(m => `${m.role}: ${m.text}`).join('\\n');\nreturn [{ json: {\n  application_id: vars.application_id || meta.application_id || '',\n  vapi_call_id: call.id || null,\n  started_at: msg.startedAt || null,\n  ended_at: msg.endedAt || null,\n  recording_url: artifact.recordingUrl || msg.recordingUrl || null,\n  transcript_messages: transcriptMessages,\n  transcript_text: transcriptText,\n  summary: (msg.analysis && msg.analysis.summary) || msg.summary || null,\n} }];\n"
+      }
+    },
+    {
+      "id": "recCallProc001-3",
+      "name": "Hat application_id?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        660,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ !!$json.application_id }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "recCallProc001-4",
+      "name": "POST /api/call-analyse",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://app.neuronic-automation.ai/api/call-analyse",
+        "options": {
+          "timeout": 65000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "neuronicAppHook1",
+          "name": "App Webhook Secret"
+        }
+      }
+    },
+    {
+      "id": "recCallProc001-5",
+      "name": "Überspringen",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        880,
+        320
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Vapi Webhook": {
+      "main": [
+        [
+          {
+            "node": "Ist end-of-call-report?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anrufdaten lesen": {
+      "main": [
+        [
+          {
+            "node": "Hat application_id?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ist end-of-call-report?": {
+      "main": [
+        [
+          {
+            "node": "Anrufdaten lesen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hat application_id?": {
+      "main": [
+        [
+          {
+            "node": "POST /api/call-analyse",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Überspringen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}

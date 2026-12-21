@@ -24,6 +24,7 @@ const ENTRIES: Entry[] = [
   { de: "/ki-agenten", priority: 0.8, changeFrequency: "monthly" },
   { de: "/ki-schulung", priority: 0.8, changeFrequency: "monthly" },
   { de: "/ai-act", priority: 0.8, changeFrequency: "monthly" },
+  { de: "/lead-response-time", priority: 0.8, changeFrequency: "monthly" },
   { de: "/video", priority: 0.5, changeFrequency: "monthly" },
   { de: "/pilot-30-tage", en: "/en/pilot-30-tage", priority: 0.7, changeFrequency: "monthly" },
   { de: "/innovations-werkzeuge", en: "/en/innovations-werkzeuge", priority: 0.6, changeFrequency: "monthly" },

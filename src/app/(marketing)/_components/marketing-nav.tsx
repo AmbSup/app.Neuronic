@@ -16,10 +16,14 @@ import { BOOKING_URL } from "../_lib/booking";
 // Burger-Menü mit allen Links. Aktive Seite (bzw. Gruppe mit aktiver Seite)
 // bekommt einen Unterstrich in Markenfarbe.
 
-type NavItem = { href: string; labelKey: string };
+// funnelOnly: direkt in der Desktop-Leiste nur ohne Sprachumschalter (über
+// Funnels) und erst ab xl — sonst reicht max-w-6xl nicht. Der Link steht zusätzlich
+// in der Gruppe "Ressourcen", ist also überall erreichbar.
+type NavItem = { href: string; labelKey: string; funnelOnly?: boolean };
 type NavGroup = { id: string; labelKey: string; items: NavItem[] };
 
-export function MarketingNav({ lang }: { lang: Lang }) {
+// langSwitch=false auf Seiten ohne DE/EN-Pendant (z.B. über Funnels).
+export function MarketingNav({ lang, langSwitch = true }: { lang: Lang; langSwitch?: boolean }) {
   const pathname = usePathname() ?? "/";
   const homeHref = lang === "de" ? "/" : "/en";
   const p = (path: string) => (lang === "de" ? path : `/en${path}`);
@@ -52,6 +56,7 @@ export function MarketingNav({ lang }: { lang: Lang }) {
       id: "resources",
       labelKey: "nav.group_resources",
       items: [
+        { href: "/lead-response-time", labelKey: "nav.lead_response" },
         { href: p("/blog"), labelKey: "nav.blog" },
         { href: p("/pilot-30-tage"), labelKey: "nav.pilot" },
         { href: p("/innovations-werkzeuge"), labelKey: "nav.tools" },
@@ -60,6 +65,8 @@ export function MarketingNav({ lang }: { lang: Lang }) {
   ];
 
   const topItems: NavItem[] = [
+    // Erklärseite nur auf Deutsch — kein /en-Präfix.
+    { href: "/lead-response-time", labelKey: "nav.lead_response", funnelOnly: true },
     { href: p("/netzwerk"), labelKey: "nav.network" },
     { href: "/showcase", labelKey: "nav.showcase" },
   ];
@@ -122,7 +129,7 @@ export function MarketingNav({ lang }: { lang: Lang }) {
         </Link>
 
         {/* Desktop */}
-        <div className="hidden lg:flex items-center gap-6">
+        <div className="hidden lg:flex items-center gap-4 xl:gap-6">
           {groups.map((group) => {
             const open = openGroup === group.id;
             const active = group.items.some((i) => isActive(i.href));
@@ -178,14 +185,14 @@ export function MarketingNav({ lang }: { lang: Lang }) {
             );
           })}
 
-          {topItems.map((item) => {
+          {topItems.filter((i) => !i.funnelOnly || !langSwitch).map((item) => {
             const active = isActive(item.href);
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`whitespace-nowrap text-sm px-1 pb-1 border-b-2 transition-colors ${
+                className={`${item.funnelOnly ? "hidden xl:inline" : ""} whitespace-nowrap text-sm px-1 pb-1 border-b-2 transition-colors ${
                   active ? "text-slate-900 font-medium" : "text-slate-600 hover:text-slate-900"
                 }`}
                 style={underline(active)}
@@ -198,7 +205,7 @@ export function MarketingNav({ lang }: { lang: Lang }) {
 
         <div className="flex items-center gap-3">
           <div className="hidden lg:flex items-center gap-3">
-            <LangSwitcher current={lang} />
+            {langSwitch && <LangSwitcher current={lang} />}
             <Link
               href="/login"
               className="text-sm text-slate-500 hover:text-slate-800 transition px-2 py-1"
@@ -250,14 +257,14 @@ export function MarketingNav({ lang }: { lang: Lang }) {
             ))}
 
             <ul className="border-t border-slate-100 pt-4">
-              {topItems.map((item) => (
+              {topItems.filter((i) => !i.funnelOnly).map((item) => (
                 <MobileLink key={item.href} item={item} lang={lang} active={isActive(item.href)} />
               ))}
               <MobileLink item={{ href: "/login", labelKey: "nav.login" }} lang={lang} active={false} />
             </ul>
 
             <div className="flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
-              <LangSwitcher current={lang} />
+              {langSwitch ? <LangSwitcher current={lang} /> : <span />}
               <a
                 href={BOOKING_URL}
                 target="_blank"

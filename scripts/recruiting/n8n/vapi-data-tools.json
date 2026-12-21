@@ -1,0 +1,148 @@
+{
+  "id": "recDataTools01",
+  "name": "Recruiting — Vapi Data Tools",
+  "nodes": [
+    {
+      "id": "recDataTools01-0",
+      "name": "Tools Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "vapi-data-tools",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "vapi-data-tools"
+    },
+    {
+      "id": "recDataTools01-1",
+      "name": "Anfrage lesen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "jsCode": "\nconst msg = ($input.first().json.body || {}).message || {};\nconst call = msg.call || {};\nconst vars = (call.assistantOverrides && call.assistantOverrides.variableValues) || {};\nconst meta = call.metadata || {};\nconst list = msg.toolCallList || msg.toolCalls || [];\nconst calls = list.map(t => {\n  const f = t.function || {};\n  let args = f.arguments || {};\n  if (typeof args === 'string') { try { args = JSON.parse(args); } catch { args = {}; } }\n  return { id: t.id, name: f.name, args };\n});\nconst uuid = s => typeof s === 'string' && /^[0-9a-f-]{36}$/i.test(s) ? s : null;\nconst appId = uuid(vars.application_id) || uuid(meta.application_id)\n  || calls.map(c => uuid(c.args.application_id)).find(Boolean) || null;\nconst phone = (call.customer && call.customer.number) || '';\nconst sel = 'id,funnel_responses,applicant:applicants(full_name,email,phone),job:jobs(id,title,description,location,employment_type,salary_range,requirements,main_tasks,must_qualifications,nice_to_have_qualifications,ko_criteria,hard_skills,soft_skills,benefits,application_process,interview_questions,ideal_candidate,company:companies(id,name,industry,company_size,website,description)),cv:cv_analyses(summary,strengths,gaps,match_score,structured_data,analyzed_at)';\nconst base = 'https://frsobblncygkmdtrarhq.supabase.co/rest/v1/applications?select=';\nconst url = appId\n  ? base + encodeURIComponent(sel) + '&id=eq.' + appId + '&cv.order=analyzed_at.desc&cv.limit=1'\n  : base + encodeURIComponent(sel.replace('applicant:applicants(', 'applicant:applicants!inner(')) +\n    '&applicant.phone=eq.' + encodeURIComponent(phone || 'none') + '&order=applied_at.desc&limit=1&cv.order=analyzed_at.desc&cv.limit=1';\nreturn [{ json: { calls, url } }];\n"
+      }
+    },
+    {
+      "id": "recDataTools01-2",
+      "name": "Bewerbung laden",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "options": {
+          "timeout": 10000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "fullResponse": false
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi"
+      },
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "neuronicSupabase",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "id": "recDataTools01-3",
+      "name": "Antworten bauen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "jsCode": "\nconst raw = $input.first().json;\nconst rows = Array.isArray(raw) ? raw : (Array.isArray(raw && raw.body) ? raw.body : (raw && raw.id ? [raw] : []));\nconst app = rows[0] || null;\nconst one = v => Array.isArray(v) ? v[0] || null : v || null;\nconst applicant = app ? one(app.applicant) : null;\nconst job = app ? one(app.job) : null;\nconst company = job ? one(job.company) : null;\nconst cv = app ? one(app.cv) : null;\nconst [first, ...rest] = String((applicant && applicant.full_name) || '').trim().split(/\\s+/);\nconst bewerber = applicant ? { first_name: first || '', last_name: rest.join(' '), email: applicant.email || '' } : null;\nconst strip = o => { if (!o) return o; const c = { ...o }; delete c.company; return c; };\nconst result = name => {\n  if (!app) return { error: 'Keine Bewerbung zu diesem Anruf gefunden. Frag den Bewerber nach Name und Stelle.' };\n  if (name === 'Get_job') return job ? { bewerber, job: strip(job), funnel_antworten: app.funnel_responses || null } : { error: 'Stelle nicht gefunden' };\n  if (name === 'Get_company') return company ? { bewerber, company } : { error: 'Firma nicht gefunden' };\n  if (name === 'Get_CV_analysis') return cv ? { bewerber, cv_analysis: cv } : { bewerber, error: 'Noch keine CV-Analyse vorhanden' };\n  return { error: 'Unbekanntes Tool: ' + name };\n};\nconst calls = $('Anfrage lesen').first().json.calls;\nreturn [{ json: { results: calls.map(c => ({ toolCallId: c.id, result: JSON.stringify(result(c.name)) })) } }];\n"
+      }
+    },
+    {
+      "id": "recDataTools01-4",
+      "name": "Antwort",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        300
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Tools Webhook": {
+      "main": [
+        [
+          {
+            "node": "Anfrage lesen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anfrage lesen": {
+      "main": [
+        [
+          {
+            "node": "Bewerbung laden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bewerbung laden": {
+      "main": [
+        [
+          {
+            "node": "Antworten bauen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Antworten bauen": {
+      "main": [
+        [
+          {
+            "node": "Antwort",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}
