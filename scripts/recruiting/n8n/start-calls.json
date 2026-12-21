@@ -1,0 +1,631 @@
+{
+  "id": "recStartCalls01",
+  "name": "Recruiting — Start Calls",
+  "nodes": [
+    {
+      "id": "recStartCalls01-0",
+      "name": "Start Call Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "start-booking-call-v2",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "start-booking-call-v2"
+    },
+    {
+      "id": "recStartCalls01-1",
+      "name": "Payload bauen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "jsCode": "\nconst b = $input.first().json.body || {};\nlet phone = String(b.candidate_phone_number || '').replace(/[\\s\\-\\/()]/g, '');\nif (phone.startsWith('00')) phone = '+' + phone.slice(2);\nelse if (phone.startsWith('0')) phone = '+43' + phone.slice(1);\nelse if (phone && !phone.startsWith('+')) phone = '+' + phone;\nconst valid = /^\\+[1-9]\\d{6,14}$/.test(phone);\nconst name = [b.candidate_first_name, b.candidate_last_name].filter(x => x && x !== '-').join(' ');\nreturn [{ json: {\n  valid,\n  error: !b.application_id ? 'application_id fehlt' : (!valid ? 'Telefonnummer ungültig' : null),\n  application_id: b.application_id || null,\n  vapi_payload: {\n    assistantId: 'd93bec52-7a3b-4504-bdaa-f59810b51e84',\n    phoneNumberId: 'dd0e4a5f-41ca-4786-ba53-9706314cf195',\n    customer: { number: phone, ...(name ? { name: name.slice(0, 40) } : {}) },\n    assistantOverrides: { variableValues: {\n      application_id: b.application_id, job_id: b.job_id || null, candidate_id: b.candidate_id || null,\n      candidate_first_name: b.candidate_first_name || '', job_title: b.job_title || '',\n    } },\n    metadata: { pipeline: 'recruiting', application_id: b.application_id },\n  },\n} }];\n"
+      }
+    },
+    {
+      "id": "recStartCalls01-2",
+      "name": "Eingaben ok?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.valid && !!$json.application_id }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "recStartCalls01-3",
+      "name": "Vapi — Create Call",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.vapi.ai/call",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "fullResponse": true
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.vapi_payload) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "neuronicVapiKey1",
+          "name": "Vapi API"
+        }
+      }
+    },
+    {
+      "id": "recStartCalls01-4",
+      "name": "Angenommen?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        880,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.statusCode >= 200 && $json.statusCode < 300 && !!($json.body && $json.body.id) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "recStartCalls01-5",
+      "name": "Antwort 200",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        100
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, vapi_call_id: $json.body.id }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "recStartCalls01-6",
+      "name": "Antwort 502 (Vapi)",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        320
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: 'Vapi hat den Anruf abgelehnt (' + $json.statusCode + ')' }) }}",
+        "options": {
+          "responseCode": 502
+        }
+      }
+    },
+    {
+      "id": "recStartCalls01-7",
+      "name": "Antwort 400",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        420
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: $json.error }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      }
+    },
+    {
+      "id": "recStartCalls01-8",
+      "name": "Warten 5 s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        100
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 5,
+        "unit": "seconds"
+      },
+      "webhookId": "rec-wait-5"
+    },
+    {
+      "id": "recStartCalls01-9",
+      "name": "Vapi-Status (5 s)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        100
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.vapi.ai/call/' + $('Vapi — Create Call').first().json.body.id }}",
+        "options": {
+          "timeout": 10000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "fullResponse": false
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "neuronicVapiKey1",
+          "name": "Vapi API"
+        }
+      }
+    },
+    {
+      "id": "recStartCalls01-10",
+      "name": "Startfehler? (5 s)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        100
+      ],
+      "parameters": {
+        "jsCode": "\nconst c = $input.first().json || {};\nconst reason = String(c.endedReason || '');\nconst ended = c.status === 'ended';\nconst failed = ended && /error|fail|reject/i.test(reason);\nconst running = ended || c.status === 'in-progress' || Boolean(c.startedAt);\nconst msg = String(c.endedMessage || '').replace(/AC[0-9a-f]{32}/g, 'AC…').replace(/\\+?\\d{8,}/g, '<nummer>');\nreturn [{ json: {\n  verdict: failed ? 'failed' : (running ? 'ok' : 'pending'),\n  note: ('KI-Anruf nicht gestartet – Vapi: ' + reason + (msg ? ' – ' + msg : '')).slice(0, 500),\n} }];"
+      }
+    },
+    {
+      "id": "recStartCalls01-11",
+      "name": "Ergebnis (5 s)",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        1980,
+        100
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.verdict }}",
+                    "rightValue": "failed",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "failed"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.verdict }}",
+                    "rightValue": "pending",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "pending"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "recStartCalls01-12",
+      "name": "Warten 10 s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2200,
+        260
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 10,
+        "unit": "seconds"
+      },
+      "webhookId": "rec-wait-10"
+    },
+    {
+      "id": "recStartCalls01-13",
+      "name": "Vapi-Status (15 s)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2420,
+        260
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.vapi.ai/call/' + $('Vapi — Create Call').first().json.body.id }}",
+        "options": {
+          "timeout": 10000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "fullResponse": false
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "neuronicVapiKey1",
+          "name": "Vapi API"
+        }
+      }
+    },
+    {
+      "id": "recStartCalls01-14",
+      "name": "Startfehler? (15 s)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        260
+      ],
+      "parameters": {
+        "jsCode": "\nconst c = $input.first().json || {};\nconst reason = String(c.endedReason || '');\nconst ended = c.status === 'ended';\nconst failed = ended && /error|fail|reject/i.test(reason);\nconst running = ended || c.status === 'in-progress' || Boolean(c.startedAt);\nconst msg = String(c.endedMessage || '').replace(/AC[0-9a-f]{32}/g, 'AC…').replace(/\\+?\\d{8,}/g, '<nummer>');\nreturn [{ json: {\n  verdict: failed ? 'failed' : (running ? 'ok' : 'pending'),\n  note: ('KI-Anruf nicht gestartet – Vapi: ' + reason + (msg ? ' – ' + msg : '')).slice(0, 500),\n} }];"
+      }
+    },
+    {
+      "id": "recStartCalls01-15",
+      "name": "Gescheitert? (15 s)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2860,
+        260
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.verdict === 'failed' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "recStartCalls01-16",
+      "name": "Bewerbung → Startfehler",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3080,
+        100
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ 'https://frsobblncygkmdtrarhq.supabase.co/rest/v1/applications?id=eq.' + $('Payload bauen').first().json.application_id }}",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "fullResponse": false
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ pipeline_stage: 'cv_analyzed', next_call_scheduled_at: null, operator_notes: $json.note }) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "neuronicSupabase",
+          "name": "Supabase account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Start Call Webhook": {
+      "main": [
+        [
+          {
+            "node": "Payload bauen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Payload bauen": {
+      "main": [
+        [
+          {
+            "node": "Eingaben ok?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vapi — Create Call": {
+      "main": [
+        [
+          {
+            "node": "Angenommen?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Antwort 200": {
+      "main": [
+        [
+          {
+            "node": "Warten 5 s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Warten 5 s": {
+      "main": [
+        [
+          {
+            "node": "Vapi-Status (5 s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vapi-Status (5 s)": {
+      "main": [
+        [
+          {
+            "node": "Startfehler? (5 s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Startfehler? (5 s)": {
+      "main": [
+        [
+          {
+            "node": "Ergebnis (5 s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Warten 10 s": {
+      "main": [
+        [
+          {
+            "node": "Vapi-Status (15 s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vapi-Status (15 s)": {
+      "main": [
+        [
+          {
+            "node": "Startfehler? (15 s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Startfehler? (15 s)": {
+      "main": [
+        [
+          {
+            "node": "Gescheitert? (15 s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gescheitert? (15 s)": {
+      "main": [
+        [
+          {
+            "node": "Bewerbung → Startfehler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Eingaben ok?": {
+      "main": [
+        [
+          {
+            "node": "Vapi — Create Call",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Antwort 400",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Angenommen?": {
+      "main": [
+        [
+          {
+            "node": "Antwort 200",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Antwort 502 (Vapi)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ergebnis (5 s)": {
+      "main": [
+        [
+          {
+            "node": "Bewerbung → Startfehler",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Warten 10 s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}
