@@ -248,6 +248,9 @@ type Funnel = {
   job: { title: string; company: { name: string } } | null;
 };
 
+type CallState = "starting" | "started" | "failed" | "blocked";
+type CallInfo = { state: CallState; id?: string };
+
 // Mini-i18n für hardcoded UI-Chrome im Funnel-Player. Operator-Content
 // (Headlines, CTAs, Consent-Text) bleibt DB-driven und muss vom Operator
 // selber in der richtigen Sprache gepflegt werden.
@@ -266,6 +269,13 @@ const I18N: Record<string, Record<string, string>> = {
     submit_failed_prefix: "Senden fehlgeschlagen",
     submit_retry: "Bitte erneut versuchen.",
     network_failed: "Verbindung zum Server fehlgeschlagen. Bitte Internet prüfen und erneut versuchen.",
+    call_starting_heading: "Wir starten deinen Anruf …",
+    call_starting_text: "Einen Moment bitte, das dauert nur ein paar Sekunden.",
+    call_failed_heading: "Der Anruf klappt gerade nicht",
+    call_failed_text: "Unser Anrufsystem hat gerade eine Störung. Deine Angaben sind gespeichert. Bitte versuch es später noch einmal.",
+    call_blocked_heading: "Wir können diese Nummer nicht anrufen",
+    call_blocked_text: "Deine Angaben sind gespeichert, aber an diese Nummer geht kein Anruf raus.",
+    call_retry: "Nochmal versuchen",
     test_mode: 'TEST-MODUS aktiv — jeder Submit erzeugt einen frischen Lead und wird angerufen (unabhängig von altem Status)',
   },
   en: {
@@ -282,6 +292,13 @@ const I18N: Record<string, Record<string, string>> = {
     submit_failed_prefix: "Submission failed",
     submit_retry: "Please try again.",
     network_failed: "Connection to server failed. Please check your internet and try again.",
+    call_starting_heading: "Starting your call …",
+    call_starting_text: "One moment please, this only takes a few seconds.",
+    call_failed_heading: "The call isn't working right now",
+    call_failed_text: "Our calling system is having a problem. Your details have been saved. Please try again later.",
+    call_blocked_heading: "We can't call this number",
+    call_blocked_text: "Your details have been saved, but no call will go out to this number.",
+    call_retry: "Try again",
     test_mode: 'TEST MODE active — each submit creates a fresh lead and triggers the call (regardless of prior status)',
   },
 };
@@ -472,6 +489,9 @@ export function FunnelPlayer({ funnel, pages: rawPages }: { funnel: Funnel; page
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  // Auto-Dial-Funnels: Die Dankesseite verspricht einen Anruf. Sie erscheint
+  // erst, wenn er wirklich gestartet ist. null = Funnel ohne Anruf.
+  const [call, setCall] = useState<CallInfo | null>(null);
   const [autoAdvance, setAutoAdvance] = useState<NodeJS.Timeout | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -545,6 +565,32 @@ export function FunnelPlayer({ funnel, pages: rawPages }: { funnel: Funnel; page
     if (hasContactForm) fbAppEvent('Contact');
   }, [pageIdx]);
 
+  // Anruf-Status verfolgen: n8n nimmt den Auftrag an, bevor Vapi wählt — ein
+  // Fehler bei Vapi steht erst Sekunden später in der DB. Nach dem Start noch
+  // bis 60s weiter prüfen, damit auch ein sofortiger Abbruch gemeldet wird.
+  const callId = call?.id;
+  useEffect(() => {
+    if (!callId) return;
+    const startedAt = Date.now();
+    let last: CallState = "starting";
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const poll = async () => {
+      try {
+        const r = await fetch(`/api/apply/call-status?id=${callId}`, { cache: "no-store" });
+        if (r.ok) last = (await r.json()).state ?? last;
+      } catch { /* nächster Versuch */ }
+      if (stopped) return;
+      const elapsed = Date.now() - startedAt;
+      if (last === "starting" && elapsed > 30_000) last = "failed";
+      const state = last;
+      setCall((c) => (c?.id === callId && c.state !== state ? { ...c, state } : c));
+      if (state !== "failed" && elapsed < 60_000) timer = setTimeout(poll, 2000);
+    };
+    timer = setTimeout(poll, 1000);
+    return () => { stopped = true; clearTimeout(timer); };
+  }, [callId]);
+
   function advance() {
     if (autoAdvance) clearTimeout(autoAdvance);
     if (pageIdx < pages.length - 1) {
@@ -570,7 +616,11 @@ export function FunnelPlayer({ funnel, pages: rawPages }: { funnel: Funnel; page
     });
   }
 
-  async function handleSubmit() {
+  async function handleSubmit() { await submit(false); }
+
+  // isRetry: erneuter Anrufversuch nach einer Störung. Gleiche Daten nochmal an
+  // /api/apply (dedupliziert per Telefonnummer), aber kein zweites Pixel-Event.
+  async function submit(isRetry: boolean) {
     const hasName = form.name || (form.first_name && form.last_name);
     // AI-Consent ist nur Pflicht, wenn IRGENDEIN contact_form-Block auf den
     // Pages ai_consent_text gesetzt hat. Wir checken das einmal hier statt
@@ -586,13 +636,13 @@ export function FunnelPlayer({ funnel, pages: rawPages }: { funnel: Funnel; page
     if (!hasName || !form.email) { console.log("[funnel] missing name or email"); return; }
     if (!consent) { console.log("[funnel] consent not given"); return; }
     if (requiresAiConsent && !aiConsent) { console.log("[funnel] ai consent not given"); return; }
-    if (submitted) { console.log("[funnel] already submitted"); return; }
+    if (submitted && !isRetry) { console.log("[funnel] already submitted"); return; }
     setSubmitting(true);
     setSubmitError(null);
 
     // Upload CV (best-effort; failures don't block submission)
     let cv_url: string | null = null;
-    if (cvFile) {
+    if (cvFile && !isRetry) {
       try {
         const fd = new FormData();
         fd.append("file", cvFile);
@@ -620,7 +670,7 @@ export function FunnelPlayer({ funnel, pages: rawPages }: { funnel: Funnel; page
 
     // /api/apply must succeed before we advance to thank-you. Otherwise the
     // user thinks the lead landed but it never did.
-    let applyJson: { success?: boolean; application_id?: string; sales_lead_id?: string } | null = null;
+    let applyJson: { success?: boolean; application_id?: string; sales_lead_id?: string; call?: CallInfo | null } | null = null;
     try {
       const r = await fetch("/api/apply", {
         method: "POST",
@@ -661,9 +711,12 @@ export function FunnelPlayer({ funnel, pages: rawPages }: { funnel: Funnel; page
     // Success → advance to thank-you, then fire pixel/CV-analyse asynchronously.
     setSubmitted(true);
     setSubmitting(false);
-    // Automatisch zur Thank-You-Page springen falls vorhanden. advance() ist
-    // no-op wenn keine weitere Page existiert.
-    advance();
+    setCall(applyJson?.call ?? null);
+    if (isRetry) return;
+    // Genau eine Page weiter: zur Thank-You-Page, oder — wenn keine existiert —
+    // über das Ende hinaus zum Fallback-Danke unten.
+    setPageIdx((i) => i + 1);
+    containerRef.current?.scrollTo({ top: 0 });
 
     // Analytics: Submit-Event tracken
     void fetch("/api/funnels/track", {
@@ -675,7 +728,6 @@ export function FunnelPlayer({ funnel, pages: rawPages }: { funnel: Funnel; page
         page_order: pages.length,
       }),
     }).catch(() => {});
-    advance();
 
     if (typeof window !== "undefined" && (window as Window & { fbq?: (...args: unknown[]) => void }).fbq) {
       const fbq = (window as Window & { fbq?: (...args: unknown[]) => void }).fbq!;
@@ -684,6 +736,34 @@ export function FunnelPlayer({ funnel, pages: rawPages }: { funnel: Funnel; page
     }
     fbAppEvent('fb_mobile_complete_registration', null, { fb_registration_method: 'funnel' });
 
+  }
+
+  if (call && call.state !== "started") {
+    const failed = call.state === "failed";
+    return (
+      <Screen color={color} textColor={textColor} branding={branding}>
+        <div role="status" aria-live="polite" className="flex flex-col items-center text-center px-6 py-16">
+          {call.state === "starting" ? (
+            <div className="w-14 h-14 rounded-full border-4 border-gray-200 animate-spin mb-5" style={{ borderTopColor: color }} />
+          ) : (
+            <div className="w-14 h-14 rounded-full flex items-center justify-center mb-5 bg-red-50 text-red-600 text-2xl font-bold">!</div>
+          )}
+          <h2 className="text-lg font-black text-gray-900 mb-2">{t(funnel.language, `call_${call.state}_heading`)}</h2>
+          <p className="text-sm text-gray-600 leading-relaxed max-w-sm">{t(funnel.language, `call_${call.state}_text`)}</p>
+          {submitError && <p className="mt-4 text-sm text-red-700">{submitError}</p>}
+          {failed && (
+            <button
+              onClick={() => void submit(true)}
+              disabled={submitting}
+              className="mt-6 px-6 py-3 font-black text-sm rounded-2xl transition-all active:scale-95 disabled:opacity-50"
+              style={{ background: color, color: textColor }}
+            >
+              {submitting ? t(funnel.language, "sending") : t(funnel.language, "call_retry")}
+            </button>
+          )}
+        </div>
+      </Screen>
+    );
   }
 
   if (!currentPage) {

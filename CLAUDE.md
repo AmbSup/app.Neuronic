@@ -89,6 +89,11 @@ Trigger (Funnel apply / CSV / Meta-matcher / manual UI "Call starten")
       │   Body: = vapi_payload
       ├─ success → UPDATE sales_calls SET vapi_call_id, status='ringing'
       └─ error   → UPDATE sales_calls SET status='failed', end_reason='Vapi API error: ...'
+      └─ success → nach 5 s (und ggf. 15 s) GET https://api.vapi.ai/call/{id}:
+           Startfehler (status=ended + endedReason error/fail/reject, z.B. Twilio-Konto gesperrt)
+           → UPDATE sales_calls SET status='failed', end_reason='Vapi: <reason> – <message>' (SID/Nummern maskiert).
+           Vapi schickt für solche Fehler KEINEN end-of-call-report, deshalb diese Nachfrage.
+           /api/apply wartet in after() bis 20 s darauf, bevor die Benachrichtigungs-Mail rausgeht.
 
   → Vapi dialt Lead direkt (inklusive ihrer Voice/Transcriber-Dashboard-Config)
       ├─ Assistant spricht mit Lead mit vollem gerenderten Prompt

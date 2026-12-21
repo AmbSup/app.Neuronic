@@ -139,7 +139,7 @@ BEGIN
       (v_funnel_id, 5, 'thank_you', false, jsonb_build_array(
         jsonb_build_object('id', 'ty', 'type', 'thank_you', 'content', jsonb_build_object(
           'headline', '🎉 Danke — dein Handy klingelt gleich!',
-          'subtext', E'Unsere KI-Screening-Assistentin ruft dich in 30 Sekunden an. Erst 2 Minuten Kandidaten-Simulation, danach normaler Meta-Modus.\n\nAuflegen jederzeit möglich — kein ATS-Eintrag, keine Follow-Up.',
+          'subtext', E'Unsere KI-Screening-Assistentin ruft dich in 30 Sekunden an. Erst 2 Minuten Kandidaten-Simulation, danach normaler Meta-Modus.\n\nDu kannst jederzeit auflegen. Deine Angaben speichern wir als Anfrage, einen Newsletter bekommst du nicht.',
           'headline_color', '#0E7C66', 'subtext_color', '#374151'))
       ));
   END IF;

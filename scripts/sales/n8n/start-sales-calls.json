@@ -1,4 +1,5 @@
 {
+  "id": "Jwl2xHatoq1gZlZ4",
   "name": "Sales — Start Sales Calls",
   "nodes": [
     {
@@ -6,7 +7,10 @@
       "name": "Start Sales Call Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [240, 300],
+      "position": [
+        240,
+        300
+      ],
       "parameters": {
         "httpMethod": "POST",
         "path": "start-sales-call",
@@ -21,26 +25,37 @@
       "name": "Vapi — Create Call",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [480, 300],
+      "position": [
+        480,
+        300
+      ],
       "onError": "continueErrorOutput",
       "parameters": {
         "method": "POST",
         "url": "https://api.vapi.ai/call",
-        "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "httpHeaderAuth",
+        "authentication": "genericCredentialType",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
-            { "name": "Content-Type", "value": "application/json" }
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
           ]
         },
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json.body.vapi_payload) }}",
-        "options": { "timeout": 15000 }
+        "options": {
+          "timeout": 15000
+        },
+        "genericAuthType": "httpHeaderAuth"
       },
       "credentials": {
-        "httpHeaderAuth": { "id": "REPLACE_VAPI_API_CREDENTIAL_ID", "name": "Vapi API" }
+        "httpHeaderAuth": {
+          "id": "neuronicVapiKey1",
+          "name": "Vapi API"
+        }
       }
     },
     {
@@ -48,7 +63,10 @@
       "name": "sales_calls → ringing",
       "type": "n8n-nodes-base.supabase",
       "typeVersion": 1,
-      "position": [720, 220],
+      "position": [
+        720,
+        220
+      ],
       "parameters": {
         "operation": "update",
         "tableId": "sales_calls",
@@ -56,18 +74,31 @@
         "matchType": "anyFilter",
         "filters": {
           "conditions": [
-            { "keyName": "id", "condition": "eq", "keyValue": "={{ $('Start Sales Call Webhook').first().json.body.sales_call_id }}" }
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Start Sales Call Webhook').first().json.body.sales_call_id }}"
+            }
           ]
         },
         "fieldsUi": {
           "fieldValues": [
-            { "fieldId": "status", "fieldValue": "ringing" },
-            { "fieldId": "vapi_call_id", "fieldValue": "={{ $json.id }}" }
+            {
+              "fieldId": "status",
+              "fieldValue": "ringing"
+            },
+            {
+              "fieldId": "vapi_call_id",
+              "fieldValue": "={{ $json.id }}"
+            }
           ]
         }
       },
       "credentials": {
-        "supabaseApi": { "id": "ZBhoJp0VDK4YwJ7b", "name": "Supabase account" }
+        "supabaseApi": {
+          "id": "neuronicSupabase",
+          "name": "Supabase account"
+        }
       }
     },
     {
@@ -75,7 +106,10 @@
       "name": "sales_calls → failed",
       "type": "n8n-nodes-base.supabase",
       "typeVersion": 1,
-      "position": [720, 400],
+      "position": [
+        720,
+        400
+      ],
       "parameters": {
         "operation": "update",
         "tableId": "sales_calls",
@@ -83,29 +117,422 @@
         "matchType": "anyFilter",
         "filters": {
           "conditions": [
-            { "keyName": "id", "condition": "eq", "keyValue": "={{ $('Start Sales Call Webhook').first().json.body.sales_call_id }}" }
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Start Sales Call Webhook').first().json.body.sales_call_id }}"
+            }
           ]
         },
         "fieldsUi": {
           "fieldValues": [
-            { "fieldId": "status", "fieldValue": "failed" },
-            { "fieldId": "end_reason", "fieldValue": "={{ 'Vapi API error: ' + ($json.error && $json.error.message ? $json.error.message : $json.message ? $json.message : JSON.stringify($json).slice(0, 400)) }}" }
+            {
+              "fieldId": "status",
+              "fieldValue": "failed"
+            },
+            {
+              "fieldId": "end_reason",
+              "fieldValue": "={{ 'Vapi API error: ' + ($json.error && $json.error.message ? $json.error.message : $json.message ? $json.message : JSON.stringify($json).slice(0, 400)) }}"
+            }
           ]
         }
       },
       "credentials": {
-        "supabaseApi": { "id": "ZBhoJp0VDK4YwJ7b", "name": "Supabase account" }
+        "supabaseApi": {
+          "id": "neuronicSupabase",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "id": "chk-4",
+      "name": "Warten 5 s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        700,
+        720
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 5,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "chk-5",
+      "name": "Vapi-Status prüfen (5 s)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        920,
+        720
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.vapi.ai/call/' + $('Vapi — Create Call').first().json.id }}",
+        "options": {
+          "timeout": 10000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "neuronicVapiKey1",
+          "name": "Vapi API"
+        }
+      }
+    },
+    {
+      "id": "chk-6",
+      "name": "Startfehler? (5 s)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1140,
+        720
+      ],
+      "parameters": {
+        "jsCode": "// Vapi nimmt den Anruf an, bevor Twilio wählt. Scheitert der Start (z.B.\n// Twilio-Konto gesperrt), steht das erst Sekunden später bei Vapi.\nconst c = $input.first().json || {};\nconst reason = String(c.endedReason || '');\nconst ended = c.status === 'ended';\nconst failed = ended && /error|fail|reject/i.test(reason);\nconst running = ended || c.status === 'in-progress' || Boolean(c.startedAt);\nconst msg = String(c.endedMessage || '').replace(/AC[0-9a-f]{32}/g, 'AC…').replace(/\\+?\\d{8,}/g, '<nummer>');\nreturn [{ json: {\n  verdict: failed ? 'failed' : (running ? 'ok' : 'pending'),\n  end_reason: ('Vapi: ' + reason + (msg ? ' – ' + msg : '')).slice(0, 500),\n} }];"
+      }
+    },
+    {
+      "id": "chk-7",
+      "name": "Ergebnis (5 s)",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        1360,
+        720
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.verdict }}",
+                    "rightValue": "failed",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "failed"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.verdict }}",
+                    "rightValue": "pending",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "pending"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "chk-8",
+      "name": "Warten 10 s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1580,
+        860
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 10,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "chk-9",
+      "name": "Vapi-Status prüfen (15 s)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1800,
+        720
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.vapi.ai/call/' + $('Vapi — Create Call').first().json.id }}",
+        "options": {
+          "timeout": 10000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "neuronicVapiKey1",
+          "name": "Vapi API"
+        }
+      }
+    },
+    {
+      "id": "chk-10",
+      "name": "Startfehler? (15 s)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2020,
+        860
+      ],
+      "parameters": {
+        "jsCode": "// Vapi nimmt den Anruf an, bevor Twilio wählt. Scheitert der Start (z.B.\n// Twilio-Konto gesperrt), steht das erst Sekunden später bei Vapi.\nconst c = $input.first().json || {};\nconst reason = String(c.endedReason || '');\nconst ended = c.status === 'ended';\nconst failed = ended && /error|fail|reject/i.test(reason);\nconst running = ended || c.status === 'in-progress' || Boolean(c.startedAt);\nconst msg = String(c.endedMessage || '').replace(/AC[0-9a-f]{32}/g, 'AC…').replace(/\\+?\\d{8,}/g, '<nummer>');\nreturn [{ json: {\n  verdict: failed ? 'failed' : (running ? 'ok' : 'pending'),\n  end_reason: ('Vapi: ' + reason + (msg ? ' – ' + msg : '')).slice(0, 500),\n} }];"
+      }
+    },
+    {
+      "id": "chk-11",
+      "name": "Gescheitert? (15 s)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        860
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.verdict }}",
+              "rightValue": "failed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "chk-12",
+      "name": "sales_calls → failed (Startfehler)",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2460,
+        720
+      ],
+      "parameters": {
+        "operation": "update",
+        "tableId": "sales_calls",
+        "filterType": "manual",
+        "matchType": "anyFilter",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Start Sales Call Webhook').first().json.body.sales_call_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "failed"
+            },
+            {
+              "fieldId": "end_reason",
+              "fieldValue": "={{ $json.end_reason }}"
+            },
+            {
+              "fieldId": "ended_at",
+              "fieldValue": "={{ $now.toISO() }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "neuronicSupabase",
+          "name": "Supabase account"
+        }
       }
     }
   ],
   "connections": {
-    "Start Sales Call Webhook": { "main": [[{ "node": "Vapi — Create Call", "type": "main", "index": 0 }]] },
+    "Start Sales Call Webhook": {
+      "main": [
+        [
+          {
+            "node": "Vapi — Create Call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Vapi — Create Call": {
       "main": [
-        [{ "node": "sales_calls → ringing", "type": "main", "index": 0 }],
-        [{ "node": "sales_calls → failed", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "sales_calls → ringing",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Warten 5 s",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "sales_calls → failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Warten 5 s": {
+      "main": [
+        [
+          {
+            "node": "Vapi-Status prüfen (5 s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vapi-Status prüfen (5 s)": {
+      "main": [
+        [
+          {
+            "node": "Startfehler? (5 s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Startfehler? (5 s)": {
+      "main": [
+        [
+          {
+            "node": "Ergebnis (5 s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ergebnis (5 s)": {
+      "main": [
+        [
+          {
+            "node": "sales_calls → failed (Startfehler)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Warten 10 s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Warten 10 s": {
+      "main": [
+        [
+          {
+            "node": "Vapi-Status prüfen (15 s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vapi-Status prüfen (15 s)": {
+      "main": [
+        [
+          {
+            "node": "Startfehler? (15 s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Startfehler? (15 s)": {
+      "main": [
+        [
+          {
+            "node": "Gescheitert? (15 s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gescheitert? (15 s)": {
+      "main": [
+        [
+          {
+            "node": "sales_calls → failed (Startfehler)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
       ]
     }
   },
-  "settings": { "executionOrder": "v1" }
+  "settings": {
+    "executionOrder": "v1"
+  }
 }

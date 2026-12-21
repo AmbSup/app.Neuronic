@@ -136,7 +136,7 @@ BEGIN
       (v_funnel_id, 5, 'thank_you', false, jsonb_build_array(
         jsonb_build_object('id', 'ty', 'type', 'thank_you', 'content', jsonb_build_object(
           'headline', '🎉 Thanks — your phone will ring in a moment!',
-          'subtext', E'Our AI agent will call you within the next 30 seconds. Have your phone ready and pick up.\n\nHang up any time — no CRM entry, no newsletter, no follow-up email.',
+          'subtext', E'Our AI agent will call you within the next 30 seconds. Have your phone ready and pick up.\n\nHang up any time. We save your details as an inquiry, but we won''t send you a newsletter.',
           'headline_color', '#1A3A6E', 'subtext_color', '#374151'))
       ));
   END IF;

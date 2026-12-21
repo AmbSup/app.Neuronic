@@ -59,12 +59,19 @@ export async function POST(req: NextRequest) {
       job_id: job.id,
       job_title: job.title,
     }),
+    signal: AbortSignal.timeout(20_000),
+  }).catch((err) => {
+    console.error('[trigger-call] n8n fetch failed:', err);
+    return null;
   });
 
+  if (!res) {
+    return NextResponse.json({ error: 'Kein Anruf gestartet: Der n8n-Server ist nicht erreichbar.' }, { status: 502 });
+  }
   if (!res.ok) {
     const text = await res.text().catch(() => '');
     console.error('[trigger-call] n8n error:', res.status, text);
-    return NextResponse.json({ error: 'n8n Webhook fehlgeschlagen' }, { status: 502 });
+    return NextResponse.json({ error: `Kein Anruf gestartet: n8n hat mit Fehler ${res.status} geantwortet.` }, { status: 502 });
   }
 
   // Mark stage so UI can show "call queued"

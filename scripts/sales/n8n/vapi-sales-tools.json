@@ -1,4 +1,5 @@
 {
+  "id": "72ExZxrN1Q4BmiEU",
   "name": "Sales — Vapi Data Tools",
   "nodes": [
     {
@@ -12,7 +13,10 @@
       "name": "Vapi Sales-Tools Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [240, 304],
+      "position": [
+        240,
+        304
+      ],
       "webhookId": "sales-vapi-tools",
       "onError": "continueRegularOutput"
     },
@@ -24,7 +28,10 @@
       "name": "Extract Tool & Args",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [448, 304]
+      "position": [
+        448,
+        304
+      ]
     },
     {
       "parameters": {
@@ -32,7 +39,11 @@
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "supabaseApi",
         "options": {
-          "response": { "response": { "neverError": true } },
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          },
           "timeout": 10000
         }
       },
@@ -40,9 +51,15 @@
       "name": "Resolve Lead + Program by Phone",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [640, 304],
+      "position": [
+        640,
+        304
+      ],
       "credentials": {
-        "supabaseApi": { "id": "ZBhoJp0VDK4YwJ7b", "name": "Supabase account" }
+        "supabaseApi": {
+          "id": "neuronicSupabase",
+          "name": "Supabase account"
+        }
       }
     },
     {
@@ -53,27 +70,209 @@
       "name": "Build Context",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [848, 304]
+      "position": [
+        848,
+        304
+      ]
     },
     {
       "parameters": {
         "rules": {
           "values": [
-            { "conditions": { "options": { "version": 2 }, "conditions": [{ "leftValue": "={{ $json.tool_name }}", "rightValue": "get_program", "operator": { "type": "string", "operation": "equals" } }], "combinator": "and" } },
-            { "conditions": { "options": { "version": 2 }, "conditions": [{ "leftValue": "={{ $json.tool_name }}", "rightValue": "get_lead_context", "operator": { "type": "string", "operation": "equals" } }], "combinator": "and" } },
-            { "conditions": { "options": { "version": 2 }, "conditions": [{ "leftValue": "={{ $json.tool_name }}", "rightValue": "book_meeting", "operator": { "type": "string", "operation": "equals" } }], "combinator": "and" } },
-            { "conditions": { "options": { "version": 2 }, "conditions": [{ "leftValue": "={{ $json.tool_name }}", "rightValue": "log_objection", "operator": { "type": "string", "operation": "equals" } }], "combinator": "and" } },
-            { "conditions": { "options": { "version": 2 }, "conditions": [{ "leftValue": "={{ $json.tool_name }}", "rightValue": "get_available_slots", "operator": { "type": "string", "operation": "equals" } }], "combinator": "and" } },
-            { "conditions": { "options": { "version": 2 }, "conditions": [{ "leftValue": "={{ $json.tool_name }}", "rightValue": "send_booking_link", "operator": { "type": "string", "operation": "equals" } }], "combinator": "and" } }
+            {
+              "conditions": {
+                "options": {
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tool_name }}",
+                    "rightValue": "get_program",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tool_name }}",
+                    "rightValue": "get_lead_context",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tool_name }}",
+                    "rightValue": "book_meeting",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tool_name }}",
+                    "rightValue": "log_objection",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tool_name }}",
+                    "rightValue": "get_available_slots",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tool_name }}",
+                    "rightValue": "send_booking_link",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tool_name }}",
+                    "rightValue": "match_offer",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tool_name }}",
+                    "rightValue": "send_offer_link",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tool_name }}",
+                    "rightValue": "qualify_lead",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tool_name }}",
+                    "rightValue": "request_file_upload",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
           ]
         },
-        "options": { "fallbackOutput": "extra" }
+        "options": {
+          "fallbackOutput": "extra"
+        }
       },
       "id": "route-tool",
       "name": "Route by Tool",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3,
-      "position": [1040, 304]
+      "position": [
+        1040,
+        304
+      ]
     },
     {
       "parameters": {
@@ -81,18 +280,41 @@
         "url": "https://app.neuronic-automation.ai/api/sales/calendar/book",
         "sendHeaders": true,
         "headerParameters": {
-          "parameters": [{ "name": "Content-Type", "value": "application/json" }]
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
         },
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ sales_call_id: $json.sales_call_id, start: ($json.tool_args.start || $json.tool_args.datetime || ''), notes: ($json.tool_args.notes || '') }) }}",
-        "options": { "timeout": 20000 }
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
       },
       "id": "book-meeting",
       "name": "Persist Meeting (book_meeting)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1248, 464]
+      "position": [
+        1248,
+        464
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "neuronicAppHook1",
+          "name": "App Webhook Secret"
+        }
+      }
     },
     {
       "parameters": {},
@@ -100,7 +322,10 @@
       "name": "Log Objection (noop — appended by analyzer)",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
-      "position": [1248, 624]
+      "position": [
+        1248,
+        624
+      ]
     },
     {
       "parameters": {
@@ -112,7 +337,10 @@
       "name": "Respond get_program",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
-      "position": [1248, 144]
+      "position": [
+        1248,
+        144
+      ]
     },
     {
       "parameters": {
@@ -124,19 +352,25 @@
       "name": "Respond get_lead_context",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
-      "position": [1248, 304]
+      "position": [
+        1248,
+        304
+      ]
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ JSON.stringify({ results: [{ toolCallId: $('Build Context').first().json.tool_call_id, result: $json.ok ? ('Termin gebucht für ' + $json.start + '. Bestätigung kommt per E-Mail.') : ($json.fallback && $json.fallback.sms_sid ? 'Buchung nicht möglich, ich habe Ihnen den Buchungslink per SMS geschickt.' : 'Buchung fehlgeschlagen: ' + ($json.reason || 'unbekannter Fehler')) }] }) }}",
+        "responseBody": "={{ JSON.stringify({ results: [{ toolCallId: $('Build Context').first().json.tool_call_id, result: $json.ok ? ('Termin gebucht für ' + $json.start + '. Bestätigung kommt per E-Mail.') : ($json.fallback && $json.fallback.sms_sid ? 'Buchung nicht möglich, ich habe Ihnen den Buchungslink per SMS geschickt.' : 'Buchung fehlgeschlagen: ' + ($json.reason || $json.error || 'unbekannter Fehler')) }] }) }}",
         "options": {}
       },
       "id": "respond-meeting",
       "name": "Respond book_meeting",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
-      "position": [1440, 464]
+      "position": [
+        1440,
+        464
+      ]
     },
     {
       "parameters": {
@@ -148,7 +382,10 @@
       "name": "Respond log_objection",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
-      "position": [1440, 624]
+      "position": [
+        1440,
+        624
+      ]
     },
     {
       "parameters": {
@@ -160,20 +397,38 @@
       "name": "Respond unknown tool",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
-      "position": [1248, 784]
+      "position": [
+        1248,
+        784
+      ]
     },
     {
       "id": "get-slots",
       "name": "Get Available Slots",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1248, 944],
+      "position": [
+        1248,
+        944
+      ],
       "parameters": {
         "method": "GET",
         "url": "=https://app.neuronic-automation.ai/api/sales/calendar/slots?program_id={{ $json.sales_program_id }}&date_from={{ ($json.tool_args && $json.tool_args.date_from) || '' }}&date_to={{ ($json.tool_args && $json.tool_args.date_to) || '' }}&limit=3",
         "options": {
           "timeout": 15000,
-          "response": { "response": { "neverError": true } }
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "neuronicAppHook1",
+          "name": "App Webhook Secret"
         }
       }
     },
@@ -182,7 +437,10 @@
       "name": "Respond get_available_slots",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
-      "position": [1440, 944],
+      "position": [
+        1440,
+        944
+      ],
       "parameters": {
         "respondWith": "json",
         "responseBody": "={{ JSON.stringify({ results: [{ toolCallId: $('Build Context').first().json.tool_call_id, result: ($json.slots && $json.slots.length > 0) ? $json.slots.map(function(s,i){return 'Option ' + (i+1) + ': ' + s.label_de + ' (start: ' + s.start + ')';}).join('\\n') : 'Keine freien Slots in den nächsten 14 Tagen.' }] }) }}",
@@ -194,20 +452,40 @@
       "name": "Send Booking Link",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1248, 1104],
+      "position": [
+        1248,
+        1104
+      ],
       "parameters": {
         "method": "POST",
         "url": "https://app.neuronic-automation.ai/api/sales/calendar/send-link",
         "sendHeaders": true,
         "headerParameters": {
-          "parameters": [{ "name": "Content-Type", "value": "application/json" }]
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
         },
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ sales_call_id: $json.sales_call_id }) }}",
         "options": {
           "timeout": 15000,
-          "response": { "response": { "neverError": true } }
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "neuronicAppHook1",
+          "name": "App Webhook Secret"
         }
       }
     },
@@ -216,34 +494,335 @@
       "name": "Respond send_booking_link",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
-      "position": [1440, 1104],
+      "position": [
+        1440,
+        1104
+      ],
       "parameters": {
         "respondWith": "json",
         "responseBody": "={{ JSON.stringify({ results: [{ toolCallId: $('Build Context').first().json.tool_call_id, result: ($json.success === true) ? 'Buchungslink per SMS gesendet.' : ('SMS-Versand fehlgeschlagen: ' + ($json.error || 'unbekannt')) }] }) }}",
         "options": {}
       }
+    },
+    {
+      "id": "match-offer",
+      "name": "Match Offer",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1300,
+        1204
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://app.neuronic-automation.ai/api/sales/offers/match",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ sales_lead_id: $json.sales_lead_id, sales_program_id: $json.sales_program_id, preference_tags: ($json.tool_args && $json.tool_args.preference_tags) || [] }) }}",
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "neuronicAppHook1",
+          "name": "App Webhook Secret"
+        }
+      }
+    },
+    {
+      "id": "respond-match_offer",
+      "name": "Respond match_offer",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1560,
+        1204
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ results: [{ toolCallId: $('Build Context').first().json.tool_call_id, result: $json.offer ? JSON.stringify($json.offer) : ($json.fallback_message || 'Kein passendes Angebot gefunden.') }] }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "send-offer-link",
+      "name": "Send Offer Link",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1300,
+        1384
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://app.neuronic-automation.ai/api/sales/offers/send-link",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ sales_lead_id: $json.sales_lead_id }) }}",
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "neuronicAppHook1",
+          "name": "App Webhook Secret"
+        }
+      }
+    },
+    {
+      "id": "respond-send_offer_link",
+      "name": "Respond send_offer_link",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1560,
+        1384
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ results: [{ toolCallId: $('Build Context').first().json.tool_call_id, result: ($json.success === true) ? 'Link zum Angebot wurde gesendet.' : 'Der Link konnte nicht gesendet werden. Sag dem Kunden, dass sich ein Mitarbeiter meldet.' }] }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "respond-qualify_lead",
+      "name": "Respond qualify_lead",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1300,
+        1564
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ results: [{ toolCallId: $('Build Context').first().json.tool_call_id, result: 'Notiert.' }] }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "respond-request_file_upload",
+      "name": "Respond request_file_upload",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1300,
+        1744
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ results: [{ toolCallId: $('Build Context').first().json.tool_call_id, result: 'Upload-Link ist derzeit nicht verfügbar. Sag dem Kunden, dass sich ein Mitarbeiter wegen der Unterlagen meldet.' }] }) }}",
+        "options": {}
+      }
     }
   ],
   "connections": {
-    "Vapi Sales-Tools Webhook": { "main": [[{ "node": "Extract Tool & Args", "type": "main", "index": 0 }]] },
-    "Extract Tool & Args": { "main": [[{ "node": "Resolve Lead + Program by Phone", "type": "main", "index": 0 }]] },
-    "Resolve Lead + Program by Phone": { "main": [[{ "node": "Build Context", "type": "main", "index": 0 }]] },
-    "Build Context": { "main": [[{ "node": "Route by Tool", "type": "main", "index": 0 }]] },
-    "Route by Tool": {
+    "Vapi Sales-Tools Webhook": {
       "main": [
-        [{ "node": "Respond get_program", "type": "main", "index": 0 }],
-        [{ "node": "Respond get_lead_context", "type": "main", "index": 0 }],
-        [{ "node": "Persist Meeting (book_meeting)", "type": "main", "index": 0 }],
-        [{ "node": "Log Objection (noop — appended by analyzer)", "type": "main", "index": 0 }],
-        [{ "node": "Get Available Slots", "type": "main", "index": 0 }],
-        [{ "node": "Send Booking Link", "type": "main", "index": 0 }],
-        [{ "node": "Respond unknown tool", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Extract Tool & Args",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
-    "Persist Meeting (book_meeting)": { "main": [[{ "node": "Respond book_meeting", "type": "main", "index": 0 }]] },
-    "Log Objection (noop — appended by analyzer)": { "main": [[{ "node": "Respond log_objection", "type": "main", "index": 0 }]] },
-    "Get Available Slots": { "main": [[{ "node": "Respond get_available_slots", "type": "main", "index": 0 }]] },
-    "Send Booking Link": { "main": [[{ "node": "Respond send_booking_link", "type": "main", "index": 0 }]] }
+    "Extract Tool & Args": {
+      "main": [
+        [
+          {
+            "node": "Resolve Lead + Program by Phone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolve Lead + Program by Phone": {
+      "main": [
+        [
+          {
+            "node": "Build Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Context": {
+      "main": [
+        [
+          {
+            "node": "Route by Tool",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Tool": {
+      "main": [
+        [
+          {
+            "node": "Respond get_program",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond get_lead_context",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Persist Meeting (book_meeting)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Objection (noop — appended by analyzer)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Available Slots",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Booking Link",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Match Offer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Offer Link",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond qualify_lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond request_file_upload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond unknown tool",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Persist Meeting (book_meeting)": {
+      "main": [
+        [
+          {
+            "node": "Respond book_meeting",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Objection (noop — appended by analyzer)": {
+      "main": [
+        [
+          {
+            "node": "Respond log_objection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Available Slots": {
+      "main": [
+        [
+          {
+            "node": "Respond get_available_slots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Booking Link": {
+      "main": [
+        [
+          {
+            "node": "Respond send_booking_link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match Offer": {
+      "main": [
+        [
+          {
+            "node": "Respond match_offer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Offer Link": {
+      "main": [
+        [
+          {
+            "node": "Respond send_offer_link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
   },
   "settings": {
     "executionOrder": "v1",
