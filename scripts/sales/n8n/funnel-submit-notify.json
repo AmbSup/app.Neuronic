@@ -68,12 +68,44 @@
     },
     {
       "id": "fsn-3",
+      "name": "Angenommen?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        660,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ Array.isArray($json.accepted) && $json.accepted.length > 0 && !$json.error }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "fsn-4",
       "name": "Antwort 200",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        660,
-        200
+        880,
+        120
       ],
       "parameters": {
         "respondWith": "json",
@@ -84,12 +116,12 @@
       }
     },
     {
-      "id": "fsn-4",
+      "id": "fsn-5",
       "name": "Antwort 502",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        660,
+        880,
         400
       ],
       "parameters": {
@@ -125,6 +157,24 @@
       ]
     },
     "Mail senden": {
+      "main": [
+        [
+          {
+            "node": "Angenommen?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Antwort 502",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Angenommen?": {
       "main": [
         [
           {
