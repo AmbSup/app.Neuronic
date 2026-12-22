@@ -909,7 +909,8 @@ export function FunnelPlayer({ funnel, pages: rawPages, heroImage = null }: { fu
       <TopBar lang={lang} logo={branding.logo_url} tone={tone}
         stepLabel={o.showSteps && !dashes ? stepLabel : null}
         dashes={o.showSteps && dashes && stepPages.length > 1 ? { total: stepPages.length, current: stepNo } : null}
-        color={color} onBack={canGoBack ? goBack : undefined} />
+        color={color} onBack={canGoBack ? goBack : undefined}
+        tempo={<TempoButton lang={lang} layout={layout} contentWidth={branding.content_width} inline />} />
     );
     const testBanner = testMode ? (
       <div className="w-full bg-amber-100 border-b border-amber-300 px-4 py-1.5 text-center text-[11px] font-semibold text-amber-900">
@@ -920,7 +921,7 @@ export function FunnelPlayer({ funnel, pages: rawPages, heroImage = null }: { fu
     if (layout === "field") {
       const persisted = o.intro.length === 0 && firstIntro.length > 0;
       return (
-        <Screen color={color} branding={branding} lang={lang}>
+        <Screen color={color} branding={branding} lang={lang} layout={layout}>
           {testBanner}
           <div className="flex flex-col min-h-[calc(100dvh-var(--nav-h))] lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,600px)]">
             <section className="relative overflow-hidden lg:sticky lg:top-[var(--nav-h)] lg:h-[calc(100dvh-var(--nav-h))] flex flex-col" style={{ background: color, color: textColor }}>
@@ -958,7 +959,7 @@ export function FunnelPlayer({ funnel, pages: rawPages, heroImage = null }: { fu
       const remaining = stepNo > 0 ? stepPages.length - stepNo : 0;
       const ghosts = Math.min(2, remaining);
       return (
-        <Screen color={color} branding={branding} lang={lang}>
+        <Screen color={color} branding={branding} lang={lang} layout={layout}>
           {testBanner}
           <Column branding={branding}>
             {top("ink", true)}
@@ -982,7 +983,7 @@ export function FunnelPlayer({ funnel, pages: rawPages, heroImage = null }: { fu
 
     // ticket (Standard)
     return (
-      <Screen color={color} branding={branding} lang={lang}>
+      <Screen color={color} branding={branding} lang={lang} layout={layout}>
         {testBanner}
         <Column branding={branding}>
           {top("ink")}
@@ -1094,7 +1095,7 @@ function isPlainWhite(c?: string) {
 // Ohne Sprachumschalter: Funnels haben kein /en-Pendant unter gleicher Adresse.
 // --nav-h = gemessene Höhe der Leiste (mobil 65 px, ab lg 62,5 px).
 
-function Screen({ children, color, branding, lang }: { children: React.ReactNode; color: string; branding: FunnelBranding; lang: string }) {
+function Screen({ children, color, branding, lang, layout }: { children: React.ReactNode; color: string; branding: FunnelBranding; lang: string; layout: "ticket" | "field" | "deck" }) {
   const fonts = fontFamilyMap[branding.font_pair ?? "default"] ?? fontFamilyMap.default;
   // Weiß war früher der Editor-Default; der neue Grund ist das ruhige
   // Neuronic-Canvas. Eigene Farben oder Verläufe aus dem Editor gelten weiter.
@@ -1107,7 +1108,32 @@ function Screen({ children, color, branding, lang }: { children: React.ReactNode
         <MarketingNav lang={lang === "en" ? "en" : "de"} langSwitch={false} />
       </div>
       {children}
+      <TempoButton lang={lang} layout={layout} contentWidth={branding.content_width} />
     </div>
+  );
+}
+
+// Pulsierender Link zur Erklärseite /lead-response-time (neuer Tab, damit der
+// Funnel-Fortschritt bleibt). Desktop: schwebt rechts neben der Spalte, beim
+// Markenfeld unten auf der Farbfläche (rechts liegt dort das Sheet). Schmaler:
+// in der Kopfzeile neben "Schritt n von m" — schwebend würde er Antworten verdecken.
+function TempoButton({ lang, layout, contentWidth, inline = false }: {
+  lang: string; layout: "ticket" | "field" | "deck"; contentWidth?: string; inline?: boolean;
+}) {
+  const cw = parseInt(contentWidth ?? "520", 10) || 520;
+  // Neben der Spalte braucht es ~cw + 2×260 px; breite Spalten erst ab xl.
+  const wide = layout !== "field" && cw > 560;
+  const pos = inline
+    ? "inline-flex " + (wide ? "xl:hidden" : "lg:hidden") + " py-1.5 pl-2.5 pr-3 text-[12px]"
+    : (wide ? "hidden xl:inline-flex" : "hidden lg:inline-flex") + " fixed z-40 py-2.5 pl-3 pr-4 text-[13px] " +
+      (layout === "field" ? "bottom-8 left-8" : "top-[calc(var(--nav-h)+5.5rem)] left-[calc(50%+var(--tempo-half)+2rem)]");
+  return (
+    <a href="/lead-response-time" target="_blank" rel="noopener"
+      className={`tempo-pulse funnel-focus flex-shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-[#0095B3] font-semibold text-white transition-colors hover:bg-[#007A93] ${pos}`}
+      style={{ ["--tempo-half" as string]: `${cw / 2}px`, fontFamily: "var(--fb)" }}>
+      <span aria-hidden className="tempo-dot h-2 w-2 rounded-full bg-white" />
+      {lang === "en" ? "Why speed matters" : "Warum Tempo zählt"}
+    </a>
   );
 }
 
@@ -1119,9 +1145,9 @@ function Column({ children, branding }: { children: React.ReactNode; branding: F
   );
 }
 
-function TopBar({ lang, logo, tone, stepLabel, dashes, color, onBack }: {
+function TopBar({ lang, logo, tone, stepLabel, dashes, color, onBack, tempo }: {
   lang: string; logo?: string; tone: "ink" | "onBrand"; stepLabel: string | null;
-  dashes: { total: number; current: number } | null; color: string; onBack?: () => void;
+  dashes: { total: number; current: number } | null; color: string; onBack?: () => void; tempo?: ReactNode;
 }) {
   const fg = tone === "onBrand" ? "currentColor" : UI.ink;
   return (
@@ -1138,13 +1164,14 @@ function TopBar({ lang, logo, tone, stepLabel, dashes, color, onBack }: {
           <img src={logo} alt="Logo" className="h-6 max-w-[132px] object-contain object-left" />
         </span>
       ) : null}
+      {tempo}
       {stepLabel && (
         <span className="ml-auto text-[13px] tabular-nums" aria-live="polite" style={{ color: tone === "onBrand" ? "currentColor" : UI.muted, opacity: tone === "onBrand" ? 0.85 : 1 }}>{stepLabel}</span>
       )}
       {dashes && (
-        <div className="ml-auto flex gap-1.5" role="img" aria-label={t(lang, "step_of").replace("{n}", String(dashes.current)).replace("{m}", String(dashes.total))}>
+        <div className="ml-auto flex min-w-0 gap-1.5" role="img" aria-label={t(lang, "step_of").replace("{n}", String(dashes.current)).replace("{m}", String(dashes.total))}>
           {Array.from({ length: dashes.total }).map((_, i) => (
-            <span key={i} className="h-1 w-5 rounded-full transition-colors duration-300" style={{ background: i < dashes.current ? color : UI.line }} />
+            <span key={i} className="h-1 w-5 min-w-[6px] flex-shrink rounded-full transition-colors duration-300" style={{ background: i < dashes.current ? color : UI.line }} />
           ))}
         </div>
       )}
