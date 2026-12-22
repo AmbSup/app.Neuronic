@@ -1,60 +1,150 @@
 {
+  "id": "funnelSubmitNtf1",
   "name": "Funnel Submit — Email Notification",
   "nodes": [
     {
-      "parameters": {
-        "httpMethod": "POST",
-        "path": "funnel-submit-notify",
-        "responseMode": "responseNode",
-        "options": {}
-      },
-      "id": "9c8c9b1f-1a3e-4d6b-bf3a-7e3a91b001a1",
+      "id": "fsn-0",
       "name": "Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [240, 300]
-    },
-    {
+      "position": [
+        0,
+        300
+      ],
       "parameters": {
-        "respondWith": "json",
-        "responseBody": "={ \"ok\": true }"
-      },
-      "id": "9c8c9b1f-1a3e-4d6b-bf3a-7e3a91b001a2",
-      "name": "Respond OK",
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.1,
-      "position": [460, 200]
-    },
-    {
-      "parameters": {
-        "fromEmail": "noreply@neuronic-automation.ai",
-        "toEmail": "martinamon@chello.at",
-        "subject": "=Funnel-Submit: {{ $('Webhook').item.json.body.funnel_name }}",
-        "emailFormat": "text",
-        "text": "=Neuer Funnel-Submit eingegangen:\n\nFunnel: {{ $('Webhook').item.json.body.funnel_name }}\nName: {{ $('Webhook').item.json.body.person_name }}\nTelefon: {{ $('Webhook').item.json.body.phone }}\nSeite: {{ $('Webhook').item.json.body.side }}\n\n— Automatisches Notification aus /api/apply\n",
+        "httpMethod": "POST",
+        "path": "funnel-submit-notify",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
         "options": {}
       },
-      "id": "9c8c9b1f-1a3e-4d6b-bf3a-7e3a91b001a3",
-      "name": "Send Email",
+      "webhookId": "funnel-submit-notify",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "neuronicAppHook1",
+          "name": "App Webhook Secret"
+        }
+      }
+    },
+    {
+      "id": "fsn-1",
+      "name": "Mail aufbereiten",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "jsCode": "\nconst b = $input.first().json.body || {};\nconst one = v => String(v ?? '').replace(/[\\r\\n]+/g, ' ').trim();\nconst to = one(b.to);\nconst valid = /^[^\\s@<>,;]+@[^\\s@<>,;]+\\.[a-z]{2,}$/i.test(to);\n// Ältere App-Versionen schicken nur die Eckdaten — daraus eine Mail bauen.\nconst text = b.text ? String(b.text).slice(0, 5000) : [\n  'Name: ' + one(b.person_name),\n  'Telefon: ' + (one(b.phone) || '–'),\n  'Funnel: ' + one(b.funnel_name),\n  'Seite: ' + one(b.side),\n].join('\\n');\nreturn [{ json: {\n  to: valid ? to : 'office@neuronic-automation.ai',\n  subject: (one(b.subject) || ('Neue Anfrage: ' + one(b.funnel_name))).slice(0, 200),\n  text: text + '\\n\\n— Reserve-Versand über n8n (App-SMTP war nicht erreichbar)',\n} }];\n"
+      }
+    },
+    {
+      "id": "fsn-2",
+      "name": "Mail senden",
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
-      "position": [680, 400]
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "fromEmail": "Neuronic Funnels <office@neuronic-automation.ai>",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "smtp": {
+          "id": "neuronicSmtp001",
+          "name": "Neuronic SMTP (office@)"
+        }
+      }
+    },
+    {
+      "id": "fsn-3",
+      "name": "Antwort 200",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        200
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "fsn-4",
+      "name": "Antwort 502",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        400
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: 'SMTP-Versand fehlgeschlagen' }) }}",
+        "options": {
+          "responseCode": 502
+        }
+      }
     }
   ],
   "connections": {
     "Webhook": {
       "main": [
         [
-          { "node": "Respond OK", "type": "main", "index": 0 },
-          { "node": "Send Email", "type": "main", "index": 0 }
+          {
+            "node": "Mail aufbereiten",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mail aufbereiten": {
+      "main": [
+        [
+          {
+            "node": "Mail senden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mail senden": {
+      "main": [
+        [
+          {
+            "node": "Antwort 200",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Antwort 502",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     }
   },
   "settings": {
-    "executionOrder": "v1",
-    "saveDataErrorExecution": "all",
-    "saveDataSuccessExecution": "none",
-    "saveManualExecutions": true
-  }
+    "executionOrder": "v1"
+  },
+  "active": false
 }

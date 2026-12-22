@@ -691,21 +691,19 @@ async function notifyFunnelSubmit(payload: {
     process.env.FUNNEL_NOTIFY_EMAIL?.trim() ||
     process.env.BOOKING_NOTIFY_EMAIL?.trim() ||
     process.env.SMTP_USER?.trim();
+  const subject = oneLine(`${payload.call === "failed" ? "Anruf fehlgeschlagen – " : ""}Neue Anfrage: ${payload.funnel_name}`);
+  const text = [
+    `Name: ${oneLine(payload.person_name)}`,
+    `Telefon: ${payload.phone || "–"}`,
+    `E-Mail: ${oneLine(payload.email)}`,
+    `Funnel: ${payload.funnel_name}`,
+    ...(payload.call ? [`KI-Anruf: ${callText[payload.call]}`] : []),
+    "",
+    `Details: ${payload.link}`,
+  ].join("\n");
   try {
     if (!to) throw new Error("kein Empfänger konfiguriert");
-    await sendEmail({
-      to,
-      subject: oneLine(`${payload.call === "failed" ? "Anruf fehlgeschlagen – " : ""}Neue Anfrage: ${payload.funnel_name}`),
-      text: [
-        `Name: ${oneLine(payload.person_name)}`,
-        `Telefon: ${payload.phone || "–"}`,
-        `E-Mail: ${oneLine(payload.email)}`,
-        `Funnel: ${payload.funnel_name}`,
-        ...(payload.call ? [`KI-Anruf: ${callText[payload.call]}`] : []),
-        "",
-        `Details: ${payload.link}`,
-      ].join("\n"),
-    });
+    await sendEmail({ to, subject, text });
     return;
   } catch (err) {
     console.error("[apply/notify] SMTP-Versand fehlgeschlagen, versuche n8n:", err);
@@ -721,7 +719,11 @@ async function notifyFunnelSubmit(payload: {
         "Content-Type": "application/json",
         ...(secret ? { "X-Webhook-Secret": secret } : {}),
       },
+      // Dieselbe fertige Mail wie oben; n8n versendet sie nur (Webhook verlangt das Secret).
       body: JSON.stringify({
+        to: to ?? null,
+        subject,
+        text,
         funnel_name: payload.funnel_name,
         person_name: payload.person_name,
         phone: payload.phone,
