@@ -60,12 +60,21 @@ node("Mail senden", "n8n-nodes-base.emailSend", 2.1,
      {"fromEmail": FROM, "toEmail": "={{ $json.to }}", "subject": "={{ $json.subject }}",
       "emailFormat": "text", "text": "={{ $json.text }}", "options": {"appendAttribution": False}},
      [440, 300], SMTP, onError="continueErrorOutput")
-node("Antwort 200", "n8n-nodes-base.respondToWebhook", 1.1, respond('={{ JSON.stringify({ ok: true }) }}', 200), [660, 200])
+# Erfolg nur, wenn der Mailserver Empfänger bestätigt hat. Bei Verbindungsfehlern
+# (z.B. Hetzner sperrt Port 465) gab der Node sonst {"error": ""} als Erfolg aus.
+node("Angenommen?", "n8n-nodes-base.if", 2, {"conditions": {
+    "options": {"version": 2, "caseSensitive": True, "typeValidation": "loose"},
+    "conditions": [{"leftValue": "={{ Array.isArray($json.accepted) && $json.accepted.length > 0 && !$json.error }}",
+                    "rightValue": True, "operator": {"type": "boolean", "operation": "true", "singleValue": True}}],
+    "combinator": "and"}, "options": {}}, [660, 200])
+node("Antwort 200", "n8n-nodes-base.respondToWebhook", 1.1, respond('={{ JSON.stringify({ ok: true }) }}', 200), [880, 120])
 node("Antwort 502", "n8n-nodes-base.respondToWebhook", 1.1,
-     respond("={{ JSON.stringify({ ok: false, error: 'SMTP-Versand fehlgeschlagen' }) }}", 502), [660, 400])
+     respond("={{ JSON.stringify({ ok: false, error: 'SMTP-Versand fehlgeschlagen' }) }}", 502), [880, 400])
 link("Webhook", "Mail aufbereiten")
 link("Mail aufbereiten", "Mail senden")
-link("Mail senden", "Antwort 200", 0)
+link("Mail senden", "Angenommen?", 0)
+link("Angenommen?", "Antwort 200", 0)
+link("Angenommen?", "Antwort 502", 1)
 link("Mail senden", "Antwort 502", 1)
 
 wf = {"id": "funnelSubmitNtf1", "name": "Funnel Submit — Email Notification", "nodes": nodes,
