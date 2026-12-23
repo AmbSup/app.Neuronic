@@ -124,6 +124,20 @@ export function MediathekClient() {
     return () => clearTimeout(t);
   }, [load, q]);
 
+  // Neu laden, wenn der Tab wieder sichtbar wird: Medien können auch von außen
+  // (Skripte, Automationen) hinzukommen.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+    };
+  }, [load]);
+
   const busy = queue.some((i) => i.status === "wartet" || i.status === "lädt" || i.status === "beschreibt");
   const envatoMissing = upSource === "envato" && !upLicense.trim();
 
