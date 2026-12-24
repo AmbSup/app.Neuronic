@@ -70,7 +70,7 @@ export async function renderGraphic(input: GraphicInput): Promise<Buffer> {
   const { exo700, exo800, plex500, logo } = await loadAssets();
   const [head, accentWord] = splitAccent(input.headline);
   const size = headlineSize(input.headline);
-  const items = input.items.slice(0, 4);
+  const items = input.items.slice(0, 5);
   const itemFont = items.length > 3 ? 27 : 31;
 
   const res = new ImageResponse(
