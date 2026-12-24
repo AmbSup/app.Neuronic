@@ -19,9 +19,10 @@ const nextConfig: NextConfig = {
     };
   },
   serverExternalPackages: ['@napi-rs/canvas', 'sharp'],
-  // Die Social-Grafik-Route liest Schriften und Logo zur Laufzeit von der Platte.
+  // Die Social-Grafik-Routen lesen Schriften und Logo zur Laufzeit von der Platte.
   outputFileTracingIncludes: {
     '/api/content-graphics': ['./src/lib/og/fonts/*.woff', './src/lib/content-graphics/*.png'],
+    '/api/content-plan/prepare': ['./src/lib/og/fonts/*.woff', './src/lib/content-graphics/*.png'],
   },
   // Kein turbopack.root setzen: bricht auf Vercel next/font/google
   // ("next/font/google queries have exactly one entry").
