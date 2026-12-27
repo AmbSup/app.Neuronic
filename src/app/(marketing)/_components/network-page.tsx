@@ -2,6 +2,7 @@ import { ArrowRight } from "lucide-react";
 import { dict, type Lang } from "../_lib/dict";
 import { BRAND_COLOR } from "../_lib/brand";
 import { EXPERTS, expertSlug } from "../_lib/experts";
+import { NetworkBubbles } from "./network-bubbles";
 import { AREA_STYLE, CAL_HREF, SectionHead, TAG_EN, initials, type OfferGroup } from "./expert-shared";
 
 // /netzwerk: die Personen hinter der Beratung. Oben je Themenbereich die
@@ -21,6 +22,7 @@ export function NetworkPage({ lang }: { lang: Lang }) {
         />
         <div className="relative mx-auto max-w-6xl px-6 pb-10 pt-16 sm:pt-20">
           <SectionHead as="h1" eyebrow={c.eyebrow} headline={c.headline} sub={c.sub} />
+          <NetworkBubbles lang={lang} />
         </div>
       </section>
 
