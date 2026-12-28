@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { anredeName, normalizeSalutation } from "@/lib/salutation";
 import crypto from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buildSystemPrompt, buildFirstMessage } from "@/lib/vapi-prompts/builder";
@@ -64,6 +65,7 @@ type CachedLead = {
   first_name?: string;
   last_name?: string;
   full_name?: string;
+  salutation?: string | null;
   email?: string;
   phone?: string;
   company_name?: string;
@@ -163,6 +165,8 @@ export async function POST(req: NextRequest) {
           first_name: lead.first_name ?? "",
           last_name: lead.last_name ?? "",
           full_name: lead.full_name ?? "",
+          salutation: normalizeSalutation(lead.salutation) ?? "",
+          anrede_name: anredeName(lead),
           email: lead.email ?? "",
           phone: lead.phone ?? "",
           company_name: lead.company_name ?? "",

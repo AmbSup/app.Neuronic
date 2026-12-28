@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { normalizePhone } from "@/lib/phone";
+import { normalizeSalutation } from "@/lib/salutation";
 import { validateCustomFields, SalesProgramType } from "@/lib/vapi-prompts/schemas";
 import { requireReader, requireWriter } from "@/lib/auth/guards";
 import type { TablesInsert } from "@/types/database";
@@ -79,6 +80,7 @@ export async function POST(req: NextRequest) {
       phone,
       first_name: body.first_name ?? null,
       last_name: body.last_name ?? null,
+      salutation: normalizeSalutation(body.salutation),
       full_name: body.full_name ?? null,
       email: body.email ?? null,
       company_name: body.company_name ?? null,

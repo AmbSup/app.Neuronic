@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { buildSystemPrompt, buildFirstMessage } from "@/lib/vapi-prompts/builder";
 import { salesTools } from "@/lib/vapi-prompts/tool-definitions";
 import { buildGptLiveOverrides, isGptLive } from "@/lib/vapi-prompts/gpt-live";
+import { anredeName, normalizeSalutation } from "@/lib/salutation";
 import type { SalesProgramType } from "@/lib/vapi-prompts/schemas";
 import { requireWriterOrN8n } from "@/lib/auth/guards";
 import { matchOfferForLead, type MatchedOffer } from "@/lib/sales/match";
@@ -44,6 +45,7 @@ type Lead = {
   first_name: string | null;
   last_name: string | null;
   full_name: string | null;
+  salutation: string | null;
   email: string | null;
   company_name: string | null;
   role: string | null;
@@ -72,7 +74,7 @@ export async function POST(req: NextRequest) {
     .from("sales_leads")
     .select(`
       id, sales_program_id, phone, consent_given, status,
-      first_name, last_name, full_name, email, company_name, role, notes, custom_fields,
+      first_name, last_name, full_name, salutation, email, company_name, role, notes, custom_fields,
       source, source_ref,
       program:sales_programs(
         id, name, product_pitch, value_proposition, target_persona, booking_link,
@@ -280,6 +282,8 @@ export async function POST(req: NextRequest) {
     lead_greeting: firstName ? `Hallo ${firstName}` : (isEn ? "Hello" : "Guten Tag"),
     last_name: lead.last_name ?? "",
     full_name: lead.full_name ?? "",
+    salutation: normalizeSalutation(lead.salutation) ?? "",
+    anrede_name: anredeName(lead),
     email: lead.email ?? "",
     phone: lead.phone ?? "",
     company_name: lead.company_name ?? "",

@@ -21,6 +21,8 @@ export type PromptVariables = {
   lead_greeting: string;          // "Hallo Martin" oder ohne Namen "Guten Tag"
   last_name: string;
   full_name: string;
+  salutation: string;             // "Herr" | "Frau" | "" (unbekannt)
+  anrede_name: string;            // "Herr Amon"; ohne Anrede der volle Name
   email: string;
   phone: string;
   company_name: string;          // LEAD's company (z.B. "Akme") — NICHT für Opener nutzen!
