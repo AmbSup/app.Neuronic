@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buildSystemPrompt, buildFirstMessage } from "@/lib/vapi-prompts/builder";
 import { salesTools } from "@/lib/vapi-prompts/tool-definitions";
+import { buildGptLiveOverrides, isGptLive } from "@/lib/vapi-prompts/gpt-live";
 import type { SalesProgramType } from "@/lib/vapi-prompts/schemas";
 import { requireWriterOrN8n } from "@/lib/auth/guards";
 import { matchOfferForLead, type MatchedOffer } from "@/lib/sales/match";
@@ -459,7 +460,22 @@ export async function POST(req: NextRequest) {
     "Talk soon",
   ];
 
-  const vapiPayload = {
+  // GPT-Live (Beta, Opt-in pro Program via call_strategy.voice_mode="gpt-live"):
+  // Speaker/Reasoner-Modell + OpenAI-Stimme statt Transcriber→LLM→TTS.
+  // Siehe src/lib/vapi-prompts/gpt-live.ts.
+  const gptLive = isGptLive(callStrategy);
+
+  const vapiPayload = gptLive
+    ? {
+        phoneNumberId,
+        customer: { number: vapiCustomerNumber },
+        assistantId,
+        assistantOverrides: {
+          ...buildGptLiveOverrides({ systemPrompt, firstMessage, tools: salesTools, vars, callStrategy }),
+          variableValues: vars,
+        },
+      }
+    : {
     phoneNumberId,
     customer: { number: vapiCustomerNumber },
     assistantId,

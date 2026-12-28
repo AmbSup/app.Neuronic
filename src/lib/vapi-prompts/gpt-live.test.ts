@@ -1,0 +1,40 @@
+import { describe, it, expect } from "vitest";
+import { buildGptLiveOverrides, isGptLive } from "./gpt-live";
+
+describe("gpt-live", () => {
+  it("ist nur bei voice_mode=gpt-live aktiv", () => {
+    expect(isGptLive({ voice_mode: "gpt-live" })).toBe(true);
+    expect(isGptLive({})).toBe(false);
+    expect(isGptLive({ voice_mode: "classic" })).toBe(false);
+  });
+
+  it("baut Speaker/Reasoner, OpenAI-Stimme und endCall-Tool", () => {
+    const o = buildGptLiveOverrides({
+      systemPrompt: "SYSTEM",
+      firstMessage: "Hallo",
+      tools: [{ type: "function", function: { name: "get_lead_context" } }],
+      vars: { today_iso: "2026-12-28", today_weekday_de: "Montag", caller_company: "Neuronic Automation" },
+      callStrategy: { voice_mode: "gpt-live" },
+    });
+    expect(o.model.provider).toBe("openai");
+    expect(o.model.model).toBe("gpt-live-1.1");
+    expect(o.model.speaker.instructions.startsWith("SYSTEM")).toBe(true);
+    expect(o.model.speaker.instructions).toContain("delegierst");
+    expect(o.model.reasoner.model).toBe("gpt-5.6-terra");
+    expect(o.model.reasoner.instructions).toContain("2026-12-28");
+    expect(o.model.tools).toHaveLength(2);
+    expect(o.model.tools[1]).toEqual({ type: "endCall" });
+    expect(o.voice).toEqual({ provider: "openai", voiceId: "juni" });
+    expect(o.firstMessage).toBe("Hallo");
+    expect(o.keypadInputPlan).toEqual({ enabled: true });
+  });
+
+  it("übernimmt Stimme/Modell aus call_strategy", () => {
+    const o = buildGptLiveOverrides({
+      systemPrompt: "S", firstMessage: "F", tools: [], vars: {},
+      callStrategy: { voice_mode: "gpt-live", gpt_live_voice: "nuri", gpt_live_reasoner: "gpt-5.6-luna" },
+    });
+    expect(o.voice.voiceId).toBe("nuri");
+    expect(o.model.reasoner.model).toBe("gpt-5.6-luna");
+  });
+});
