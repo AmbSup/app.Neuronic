@@ -14,9 +14,9 @@ type ImportResult = {
   errors: { row: number; reason: string }[];
 };
 
-const CSV_TEMPLATE = `phone,first_name,last_name,email,company_name,role,linkedin_url,notes
-+436771234567,Anna,Beispiel,anna@example.at,ACME GmbH,CEO,https://linkedin.com/in/anna,Erstkontakt Messe
-+4367712345678,Boris,Test,boris@test.com,Test AG,Sales Lead,,
+const CSV_TEMPLATE = `phone,salutation,first_name,last_name,email,company_name,role,linkedin_url,notes
++436771234567,Frau,Anna,Beispiel,anna@example.at,ACME GmbH,CEO,https://linkedin.com/in/anna,Erstkontakt Messe
++4367712345678,Herr,Boris,Test,boris@test.com,Test AG,Sales Lead,,
 `;
 
 export default function SalesLeadsImportPage() {

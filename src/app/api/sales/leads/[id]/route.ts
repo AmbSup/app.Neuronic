@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { normalizePhone } from "@/lib/phone";
+import { normalizeSalutation } from "@/lib/salutation";
 import { validateCustomFields, SalesProgramType } from "@/lib/vapi-prompts/schemas";
 import { requireReader, requireWriter } from "@/lib/auth/guards";
 
@@ -41,6 +42,15 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const update: Record<string, unknown> = {};
   for (const field of EDITABLE_FIELDS) {
     if (field in body) update[field] = body[field];
+  }
+
+  if ("salutation" in body) {
+    const raw = body.salutation;
+    const s = normalizeSalutation(raw);
+    if (raw !== null && raw !== "" && !s) {
+      return NextResponse.json({ error: "Anrede muss Herr oder Frau sein" }, { status: 422 });
+    }
+    update.salutation = s;
   }
 
   if ("phone" in body) {

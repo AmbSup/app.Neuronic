@@ -1868,6 +1868,7 @@ export type Database = {
           notes: string | null
           phone: string
           role: string | null
+          salutation: string | null
           sales_program_id: string
           source: string
           source_ref: string | null
@@ -1893,6 +1894,7 @@ export type Database = {
           notes?: string | null
           phone: string
           role?: string | null
+          salutation?: string | null
           sales_program_id: string
           source: string
           source_ref?: string | null
@@ -1917,6 +1919,7 @@ export type Database = {
           notes?: string | null
           phone?: string
           role?: string | null
+          salutation?: string | null
           sales_program_id?: string
           source?: string
           source_ref?: string | null

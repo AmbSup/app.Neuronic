@@ -10,6 +10,7 @@ type Lead = {
   first_name: string | null;
   last_name: string | null;
   full_name: string | null;
+  salutation: string | null;
   email: string | null;
   phone: string;
   company_name: string | null;
@@ -504,6 +505,10 @@ export default function SalesLeadDetailPage({ params }: { params: Promise<{ id: 
           </Card>
 
           <Card label="Kontakt" icon="person">
+            <SalutationField
+              value={lead.salutation ?? ""}
+              onSave={(v) => patchField("salutation", v)}
+            />
             <EditableField
               label="Vorname"
               value={lead.first_name ?? ""}
@@ -739,6 +744,46 @@ function InfoRow({ label, value, mono }: { label: string; value: React.ReactNode
     <div className="flex items-start justify-between gap-3">
       <span className="font-label text-xs font-bold uppercase tracking-widest text-outline flex-shrink-0">{label}</span>
       <span className={`font-body text-xs text-on-surface-variant text-right min-w-0 break-words [overflow-wrap:anywhere] ${mono ? "font-mono" : ""}`}>{value}</span>
+    </div>
+  );
+}
+
+// SalutationField: Anrede (Herr/Frau/keine Angabe) — speichert direkt bei Auswahl.
+// Die KI spricht den Lead damit als "Herr/Frau Nachname" an ({{anrede_name}}).
+function SalutationField({
+  value,
+  onSave,
+}: {
+  value: string;
+  onSave: (newValue: string) => Promise<void> | void;
+}) {
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <label htmlFor="lead-salutation" className="font-label text-xs font-bold uppercase tracking-widest text-outline flex-shrink-0">
+        Anrede
+      </label>
+      <div className="flex items-center gap-2">
+        {error && <span className="font-body text-[11px] text-error">{error}</span>}
+        <select
+          id="lead-salutation"
+          value={value}
+          disabled={saving}
+          onChange={async (e) => {
+            setSaving(true);
+            setError(null);
+            try { await onSave(e.target.value); }
+            catch (err) { setError(err instanceof Error ? err.message : "Fehler"); }
+            finally { setSaving(false); }
+          }}
+          className="bg-surface-container-low border border-outline-variant/20 rounded-lg px-2 py-1 font-body text-xs text-on-surface focus:outline-none focus:border-primary disabled:opacity-60"
+        >
+          <option value="">Keine Angabe</option>
+          <option value="Herr">Herr</option>
+          <option value="Frau">Frau</option>
+        </select>
+      </div>
     </div>
   );
 }

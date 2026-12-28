@@ -3,13 +3,14 @@ import type { Json } from "@/types/database";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { normalizePhone, isTerminalSalesStatus } from "@/lib/phone";
 import { parseCsv } from "@/lib/csv";
+import { normalizeSalutation } from "@/lib/salutation";
 import { requireWriter } from "@/lib/auth/guards";
 
 export const maxDuration = 60;
 
 const KNOWN_COLUMNS = new Set([
   "phone", "first_name", "last_name", "full_name", "email",
-  "company_name", "role", "linkedin_url", "notes",
+  "company_name", "role", "linkedin_url", "notes", "salutation", "anrede",
 ]);
 
 export async function POST(req: NextRequest) {
@@ -85,6 +86,7 @@ export async function POST(req: NextRequest) {
     const coreFields = {
       first_name: row.first_name || null,
       last_name: row.last_name || null,
+      salutation: normalizeSalutation(row.salutation || row.anrede),
       full_name: row.full_name || null,
       email: row.email || null,
       company_name: row.company_name || null,

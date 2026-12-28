@@ -16,6 +16,7 @@ type CustomFieldRow = { key: string; value: string };
 
 const initialForm = {
   sales_program_id: "",
+  salutation: "",
   first_name: "",
   last_name: "",
   email: "",
@@ -77,6 +78,7 @@ export function LeadModal({ open, onClose, onSuccess, defaultProgramId }: Props)
       body: JSON.stringify({
         sales_program_id: form.sales_program_id,
         phone: form.phone,
+        salutation: form.salutation || null,
         first_name: form.first_name || null,
         last_name: form.last_name || null,
         full_name: fullName,
@@ -147,6 +149,18 @@ export function LeadModal({ open, onClose, onSuccess, defaultProgramId }: Props)
 
           <SectionHeader>Kontaktperson</SectionHeader>
           <div className="grid grid-cols-2 gap-3">
+            <Field label="Anrede">
+              <select
+                value={form.salutation}
+                onChange={(e) => setForm({ ...form, salutation: e.target.value })}
+                className={inputClass}
+              >
+                <option value="">Keine Angabe</option>
+                <option value="Herr">Herr</option>
+                <option value="Frau">Frau</option>
+              </select>
+            </Field>
+            <div aria-hidden="true" />
             <Field label="Vorname">
               <input
                 value={form.first_name}
