@@ -1,0 +1,88 @@
+/**
+ * GPT-Live (OpenAI speech-to-speech, Beta in Vapi) — Opt-in pro Program via
+ * `call_strategy.voice_mode = "gpt-live"`.
+ *
+ * Unterschiede zur klassischen Pipeline (Transcriber → LLM → TTS):
+ *   - Zwei Prompts: der **Speaker** führt das Gespräch, der **Reasoner** ruft
+ *     die Tools auf. Der Speaker ruft keine Tools selbst auf, er delegiert.
+ *   - Alle Sätze werden generiert, auch die Begrüßung aus `firstMessage`.
+ *     KI-Hinweis + Einwilligungsfrage sind daher nicht wortgetreu garantiert.
+ *   - Nur OpenAI-Stimmen (deutsch: juni, nuri, flitz), kein Transcriber,
+ *     keine endCallPhrases — Auflegen läuft über das endCall-Tool.
+ *   - Kein EU-Routing: OpenAI verarbeitet Audio und Reasoner-Tokens.
+ *
+ * Doku: https://docs.vapi.ai/gpt-live/configuration
+ */
+import type { PromptVariables } from "./types";
+import { buildCalendarBlock, buildContextBlock } from "./builder";
+
+export const GPT_LIVE_DEFAULT_MODEL = "gpt-live-1.1";
+export const GPT_LIVE_DEFAULT_VOICE = "juni";
+export const GPT_LIVE_DEFAULT_REASONER = "gpt-5.6-terra";
+
+export function isGptLive(callStrategy: Record<string, unknown>): boolean {
+  return callStrategy.voice_mode === "gpt-live";
+}
+
+const speakerAddendumDe = `
+
+## So arbeitest du in diesem Anruf (GPT-Live)
+
+Du sprichst selbst mit dem Lead. Werkzeuge führst du NICHT selbst aus: Lead-Kontext holen, freie Termine abfragen, Termin buchen, Buchungslink senden, Einwand protokollieren, Lead qualifizieren. Diese Aufgaben übergibst du an deinen Assistenten im Hintergrund (delegieren). Überall, wo oben steht "rufe Tool X auf", delegierst du genau diese Aufgabe.
+
+- **Begrüßung vollständig:** Sprich die Begrüßung inhaltlich vollständig: Name, Firma, dass du ein KI-Assistent bist, dass das Gespräch aufgezeichnet, verarbeitet und ausgewertet wird, und die Frage nach dem Einverständnis (Taste 1 oder Ja). Lass keinen dieser Teile weg und kürze ihn nicht.
+- **Tastendruck "1"** gilt als Zustimmung.
+- **Während der Assistent arbeitet:** Rede natürlich weiter oder stelle die nächste passende Frage. Keine leeren Füllsätze.
+- **Termine:** Nenne nur Termine, die der Assistent dir geliefert hat. Sag nie, ein Termin sei gebucht, bevor der Assistent die Buchung bestätigt hat.
+- **Ende:** Wenn das Gespräch vorbei ist, verabschiede dich kurz und delegiere das Auflegen.`;
+
+const reasonerInstructionsDe = (vars: Partial<PromptVariables>) => `Du bist der Hintergrund-Assistent eines KI-Telefonagenten im Auftrag von ${vars.caller_company || "Neuronic Automation"}. Der Agent spricht mit dem Lead und übergibt dir Aufgaben. Du führst sie mit den Tools aus und meldest ein kurzes Ergebnis zurück.
+
+## Regeln
+- Antworte in kurzen, sprechbaren deutschen Sätzen, ohne Markdown, ohne URLs, ohne IDs.
+- \`get_lead_context\`: holt Name, Firma, Rolle, Notizen. Am Anfang des Gesprächs nach der Zustimmung.
+- \`get_available_slots\`: IMMER bevor Termine vorgeschlagen werden. Gib höchstens 3 Slots an verschiedenen Tagen zurück, im Format "Donnerstag, 30. April um 10:00".
+- \`book_meeting\`: nur mit einem \`start\`-Wert, der exakt aus dem letzten get_available_slots-Ergebnis stammt, und nur nach klarer Zusage des Leads. Melde zurück, ob die Buchung bestätigt ist oder stattdessen ein Link per SMS ging.
+- \`send_booking_link\`: wenn der Lead selbst einen Termin aussuchen will.
+- \`log_objection\`: bei jedem inhaltlichen Einwand, mit Kategorie und Wortlaut.
+- \`qualify_lead\`: wenn klar ist, ob der Lead passt.
+- \`endCall\`: wenn der Agent das Gespräch beenden will.
+- Erfinde nichts. Wenn ein Tool fehlschlägt, melde das knapp.
+
+HEUTE: ${vars.today_weekday_de ?? ""}, ${vars.today_iso ?? ""} (Termine müssen in der Zukunft liegen).`;
+
+/**
+ * Baut die GPT-Live-spezifischen assistantOverrides-Felder. Der aufrufende
+ * Code hängt phoneNumberId/customer/assistantId/variableValues selbst an.
+ */
+export function buildGptLiveOverrides(args: {
+  systemPrompt: string;
+  firstMessage: string;
+  tools: unknown[];
+  vars: Partial<PromptVariables>;
+  callStrategy: Record<string, unknown>;
+}) {
+  const { systemPrompt, firstMessage, tools, vars, callStrategy } = args;
+  const model = (callStrategy.gpt_live_model as string | undefined) ?? GPT_LIVE_DEFAULT_MODEL;
+  const voiceId = (callStrategy.gpt_live_voice as string | undefined) ?? GPT_LIVE_DEFAULT_VOICE;
+  const reasonerModel = (callStrategy.gpt_live_reasoner as string | undefined) ?? GPT_LIVE_DEFAULT_REASONER;
+
+  return {
+    model: {
+      provider: "openai",
+      model,
+      speaker: { instructions: systemPrompt + speakerAddendumDe },
+      reasoner: {
+        provider: "openai",
+        model: reasonerModel,
+        reasoningEffort: "low",
+        instructions: reasonerInstructionsDe(vars) + buildCalendarBlock(vars) + buildContextBlock(vars),
+      },
+      tools: [...tools, { type: "endCall" }],
+    },
+    voice: { provider: "openai", voiceId },
+    firstMessage,
+    firstMessageMode: "assistant-speaks-first",
+    keypadInputPlan: { enabled: true },
+  };
+}

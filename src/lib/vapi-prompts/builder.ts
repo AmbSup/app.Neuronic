@@ -107,7 +107,7 @@ function buildStrategyBlock(vars: Partial<PromptVariables>): string {
 // Calendar-Block — instruiert den Assistant über den Cal.com-Buchungs-Flow.
 // Wird nur eingehängt, wenn das Program eine Cal.com-Konfiguration hat (sonst
 // fällt der Assistant zurück auf nur "Ich schicke Ihnen den Buchungslink per SMS").
-function buildCalendarBlock(vars: Partial<PromptVariables>): string {
+export function buildCalendarBlock(vars: Partial<PromptVariables>): string {
   const hasCal = Boolean(vars.cal_username && vars.cal_event_type_slug);
   if (!hasCal) {
     if (vars.booking_link) {
@@ -137,7 +137,7 @@ function buildCalendarBlock(vars: Partial<PromptVariables>): string {
 // Splittet custom_fields in lesbare Sektionen (lead_context, funnel_summary)
 // + einen kompakten JSON-Rest für strukturierte Per-Frage-Keys. Damit der
 // Assistant den Funnel-Hook direkt sieht statt JSON parsen zu müssen.
-function buildContextBlock(vars: Partial<PromptVariables>): string {
+export function buildContextBlock(vars: Partial<PromptVariables>): string {
   let cf: Record<string, unknown> = {};
   try { cf = JSON.parse(vars.custom_fields_json ?? "{}") as Record<string, unknown>; }
   catch { cf = {}; }
