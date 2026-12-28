@@ -1,9 +1,11 @@
-// Cal.com v2 API-Client (api.cal.com — funktioniert auch für cal.eu-Instanz,
-// dort ist nur die public booking-page-Domain anders, API ist unified).
-// Auth: Bearer + cal-api-version-Header.
+// Cal.com v2 API-Client.
+// Cal.com US (api.cal.com) und Cal.com EU (api.cal.eu) sind GETRENNTE Instanzen
+// mit eigenen Konten — ein EU-Konto ist über api.cal.com nicht erreichbar
+// ("User not found"). Die Instanz kommt aus CAL_COM_API_BASE (Default US).
 // Docs: https://cal.com/docs/api-reference/v2/introduction
 
-const CAL_API_BASE = "https://api.cal.com/v2";
+const US_API_BASE = "https://api.cal.com/v2";
+const CAL_API_BASE = (process.env.CAL_COM_API_BASE?.trim() || US_API_BASE).replace(/\/+$/, "");
 
 // Cal.com v2 hat pro Endpoint unterschiedliche unterstützte API-Versionen.
 // /v2/slots akzeptiert nur 2024-09-04, /v2/bookings POST nur 2024-08-13.
@@ -11,13 +13,16 @@ const CAL_API_BASE = "https://api.cal.com/v2";
 const CAL_API_VERSION_SLOTS = "2024-09-04";
 const CAL_API_VERSION_BOOKINGS = "2024-08-13";
 
+// /slots und POST /bookings sind für öffentliche Termintypen ohne Auth nutzbar.
+// Ein Key gehört immer zu genau einer Instanz: ein US-Key an api.cal.eu führt
+// zu einem Fehler. Deshalb: CAL_COM_API_KEY nur an die US-Instanz senden,
+// an jede andere Instanz nur CAL_COM_API_KEY_EU (falls gesetzt), sonst ohne Auth.
 function authHeaders(version: string): Record<string, string> {
-  const key = process.env.CAL_COM_API_KEY;
-  if (!key) {
-    throw new Error("CAL_COM_API_KEY nicht gesetzt — bitte in Vercel-Env-Vars hinterlegen");
-  }
+  const key = CAL_API_BASE === US_API_BASE
+    ? process.env.CAL_COM_API_KEY
+    : process.env.CAL_COM_API_KEY_EU;
   return {
-    Authorization: `Bearer ${key}`,
+    ...(key ? { Authorization: `Bearer ${key}` } : {}),
     "cal-api-version": version,
     "Content-Type": "application/json",
   };
