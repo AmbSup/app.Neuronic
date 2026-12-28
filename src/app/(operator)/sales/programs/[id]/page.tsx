@@ -781,7 +781,11 @@ export default function ProgramEditPage({ params }: { params: Promise<{ id: stri
 // Consent-Checkbox als Pflicht-Self-Attestation.
 function TestCallModal({ onClose, programId }: { onClose: () => void; programId: string }) {
   const [phone, setPhone] = useState("");
+  const [salutation, setSalutation] = useState("");
   const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [company, setCompany] = useState("");
+  const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -789,6 +793,10 @@ function TestCallModal({ onClose, programId }: { onClose: () => void; programId:
   async function startTestCall() {
     if (!phone.trim()) { setError("Telefonnummer eingeben"); return; }
     if (!consent) { setError("Bitte Consent bestätigen"); return; }
+    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError("E-Mail-Adresse ungültig");
+      return;
+    }
     setBusy(true);
     setError(null);
 
@@ -798,6 +806,17 @@ function TestCallModal({ onClose, programId }: { onClose: () => void; programId:
     //    macht die API. Für richtige Normalisierung wäre import von
     //    normalizePhone nötig, aber das ist server-only.
     const cleanPhone = phone.trim().replace(/^00/, "+");
+
+    // Kontaktdaten aus dem Formular — nur ausgefüllte Felder werden gesetzt,
+    // damit ein bestehender Lead nicht mit leeren Werten überschrieben wird.
+    const fullName = [firstName.trim(), lastName.trim()].filter(Boolean).join(" ");
+    const profile: Record<string, string> = {};
+    if (salutation) profile.salutation = salutation;
+    if (firstName.trim()) profile.first_name = firstName.trim();
+    if (lastName.trim()) profile.last_name = lastName.trim();
+    if (fullName) profile.full_name = fullName;
+    if (company.trim()) profile.company_name = company.trim();
+    if (email.trim()) profile.email = email.trim();
 
     // 2. Existing-Lead-Check via Supabase (Dedupe). Wenn vorhanden → ID
     //    wiederverwenden, consent_given upsetzen damit trigger-call nicht 403'd.
@@ -811,19 +830,23 @@ function TestCallModal({ onClose, programId }: { onClose: () => void; programId:
 
     if (existing) {
       leadId = existing.id;
+      // Bestehender Lead: Kontaktdaten aus dem Formular übernehmen und — falls
+      // noch nicht vorhanden — Consent setzen (direktes Supabase-Update, die
+      // Operator-Rolle hat RLS-Write-Rights; PATCH /api/sales/leads/[id] kennt
+      // die Consent-Felder nicht).
+      const update: Record<string, unknown> = { ...profile };
       if (!existing.consent_given) {
-        // Existing-Lead hat noch keinen Consent — wir setzen ihn jetzt via
-        // direktem Supabase-Update (operator-rolle hat RLS-Write-Rights).
-        // PATCH /api/sales/leads/[id] hat consent-Fields nicht im EDITABLE_FIELDS.
-        await supabase
-          .from("sales_leads")
-          .update({
-            consent_given: true,
-            consent_source: "test_call_self_attestation",
-            consent_timestamp: new Date().toISOString(),
-            ...(firstName.trim() ? { first_name: firstName.trim() } : {}),
-          })
-          .eq("id", existing.id);
+        update.consent_given = true;
+        update.consent_source = "test_call_self_attestation";
+        update.consent_timestamp = new Date().toISOString();
+      }
+      if (Object.keys(update).length > 0) {
+        const { error: upErr } = await supabase.from("sales_leads").update(update).eq("id", existing.id);
+        if (upErr) {
+          setBusy(false);
+          setError(`Lead konnte nicht aktualisiert werden: ${upErr.message}`);
+          return;
+        }
       }
     } else {
       // Neuer Lead anlegen
@@ -833,7 +856,7 @@ function TestCallModal({ onClose, programId }: { onClose: () => void; programId:
         body: JSON.stringify({
           sales_program_id: programId,
           phone: cleanPhone,
-          first_name: firstName.trim() || null,
+          ...profile,
           source: "test",
           consent_given: true,
           consent_source: "test_call_self_attestation",
@@ -875,7 +898,7 @@ function TestCallModal({ onClose, programId }: { onClose: () => void; programId:
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-inverse-surface/40 backdrop-blur-sm">
-      <div className="bg-surface-container-lowest rounded-2xl shadow-2xl max-w-md w-full p-6">
+      <div className="bg-surface-container-lowest rounded-2xl shadow-2xl max-w-md w-full p-6 max-h-[90vh] overflow-y-auto">
         <div className="flex items-start justify-between mb-5">
           <div>
             <h3 className="font-headline text-2xl italic text-on-surface leading-none">Test-Call</h3>
@@ -903,19 +926,41 @@ function TestCallModal({ onClose, programId }: { onClose: () => void; programId:
             <p className="font-label text-[10px] text-outline mt-1">E.164 (mit +) bevorzugt. 00-Prefix wird automatisch konvertiert.</p>
           </div>
 
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="tc-salutation" className="font-label text-xs font-bold uppercase tracking-widest text-outline block mb-1.5">Anrede</label>
+              <select
+                id="tc-salutation"
+                value={salutation}
+                onChange={(e) => setSalutation(e.target.value)}
+                className="w-full bg-surface-container-low border border-outline-variant/20 rounded-xl px-4 py-2.5 font-body text-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors"
+                disabled={busy}
+              >
+                <option value="">Keine Angabe</option>
+                <option value="Herr">Herr</option>
+                <option value="Frau">Frau</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="tc-company" className="font-label text-xs font-bold uppercase tracking-widest text-outline block mb-1.5">Firma</label>
+              <input id="tc-company" type="text" value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Muster GmbH" className="w-full bg-surface-container-low border border-outline-variant/20 rounded-xl px-4 py-2.5 font-body text-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors" disabled={busy} />
+            </div>
+            <div>
+              <label htmlFor="tc-first" className="font-label text-xs font-bold uppercase tracking-widest text-outline block mb-1.5">Vorname</label>
+              <input id="tc-first" type="text" value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="Martin" className="w-full bg-surface-container-low border border-outline-variant/20 rounded-xl px-4 py-2.5 font-body text-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors" disabled={busy} />
+            </div>
+            <div>
+              <label htmlFor="tc-last" className="font-label text-xs font-bold uppercase tracking-widest text-outline block mb-1.5">Nachname</label>
+              <input id="tc-last" type="text" value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Muster" className="w-full bg-surface-container-low border border-outline-variant/20 rounded-xl px-4 py-2.5 font-body text-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors" disabled={busy} />
+            </div>
+          </div>
+
           <div>
-            <label className="font-label text-xs font-bold uppercase tracking-widest text-outline block mb-1.5">
-              Vorname (optional)
-            </label>
-            <input
-              type="text"
-              value={firstName}
-              onChange={(e) => setFirstName(e.target.value)}
-              placeholder="Martin"
-              className="w-full bg-surface-container-low border border-outline-variant/20 rounded-xl px-4 py-2.5 font-body text-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors"
-              disabled={busy}
-            />
-            <p className="font-label text-[10px] text-outline mt-1">Wird vom Agent als Anrede verwendet ({"{{first_name}}"}).</p>
+            <label htmlFor="tc-email" className="font-label text-xs font-bold uppercase tracking-widest text-outline block mb-1.5">E-Mail</label>
+            <input id="tc-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@firma.at" className="w-full bg-surface-container-low border border-outline-variant/20 rounded-xl px-4 py-2.5 font-body text-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors" disabled={busy} />
+            <p className="font-label text-[10px] text-outline mt-1">
+              Nötig, damit die KI den Termin direkt in Cal.com buchen kann. Mit Anrede + Nachname spricht die KI „Herr/Frau Nachname“ ({"{{anrede_name}}"}).
+            </p>
           </div>
 
           <div className="bg-tertiary-container/20 border border-tertiary-container/40 rounded-xl p-3">
