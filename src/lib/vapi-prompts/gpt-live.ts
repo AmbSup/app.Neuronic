@@ -52,7 +52,21 @@ Backend-Aufgaben (macht der Assistent im Hintergrund, nie du selbst):
 Delegiere sofort, im selben Zug, wenn:
 - der Kunde zugestimmt hat, über einen Termin zu sprechen, oder einen Tag nennt → „Freie Termine abfragen“.
 - der Kunde einem konkreten Termin zustimmt („Ja, das passt“) → „Termin buchen“. Sag nicht „ich kümmere mich drum“, ohne zu delegieren.
+- du eine Mailbox-Nachricht fertig gesprochen hast → „Anruf beenden“.
 - der Kunde sich verabschiedet („Wiederhören“, „Tschüss“, „Ciao“, „Danke, das war's“) oder du dich verabschiedet hast → „Anruf beenden“. Immer delegieren. Danach nichts mehr sagen. Verabschiedet sich der Kunde zuerst, sag höchstens „Auf Wiederhören!“ und delegiere im selben Zug.`;
+
+// Mailbox: Vapis automatische Erkennung ist für GPT-Live nicht dokumentiert,
+// daher regelt der Speaker das selbst. Wortlaut ist (wie alles bei GPT-Live)
+// generiert, also nicht garantiert wortgleich.
+const voicemailBlockDe = (message: string) => `
+
+## Wenn eine Sprachbox abhebt (Mailbox)
+
+Erkennst du statt einer Person eine Ansage (z.B. „… ist derzeit nicht erreichbar“, „Bitte sprechen Sie nach dem Signal“, ein Piepton), dann:
+1. Warte den Piepton ab. Stell keine Fragen, keine Einwilligungsfrage.
+2. Sprich ruhig und deutlich genau diese Nachricht, Wort für Wort, Telefonnummer langsam in Gruppen:
+„${message}“
+3. Delegiere sofort „Anruf beenden“.`;
 
 const reasonerInstructionsDe = (vars: Partial<PromptVariables>) => `Du bist der Hintergrund-Assistent eines KI-Telefonagenten im Auftrag von ${vars.caller_company || "Neuronic Automation"}. Der Agent spricht mit dem Lead und übergibt dir Aufgaben. Du führst sie mit den Tools aus und meldest ein kurzes Ergebnis zurück.
 
@@ -81,8 +95,10 @@ export function buildGptLiveOverrides(args: {
   tools: unknown[];
   vars: Partial<PromptVariables>;
   callStrategy: Record<string, unknown>;
+  /** Mailbox-Nachricht (fertig interpoliert); ohne Wert kein Mailbox-Block. */
+  voicemailMessage?: string;
 }) {
-  const { systemPrompt, firstMessage, tools, vars, callStrategy } = args;
+  const { systemPrompt, firstMessage, tools, vars, callStrategy, voicemailMessage } = args;
   const model = (callStrategy.gpt_live_model as string | undefined) ?? GPT_LIVE_DEFAULT_MODEL;
   const voiceId = (callStrategy.gpt_live_voice as string | undefined) ?? GPT_LIVE_DEFAULT_VOICE;
   const reasonerModel = (callStrategy.gpt_live_reasoner as string | undefined) ?? GPT_LIVE_DEFAULT_REASONER;
@@ -91,7 +107,7 @@ export function buildGptLiveOverrides(args: {
     model: {
       provider: "openai",
       model,
-      speaker: { instructions: systemPrompt + speakerAddendumDe },
+      speaker: { instructions: systemPrompt + (voicemailMessage ? voicemailBlockDe(voicemailMessage) : "") + speakerAddendumDe },
       reasoner: {
         provider: "openai",
         model: reasonerModel,

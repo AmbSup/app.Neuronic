@@ -33,7 +33,7 @@ function pickTemplate(programType: SalesProgramType, language: string): UseCaseT
 
 // Einfacher Mustache-ähnlicher {{variable}}-Replacer. Unbekannte Variablen
 // werden durch "" ersetzt, damit keine {{…}}-Literale im Prompt landen.
-function interpolate(template: string, vars: Partial<PromptVariables>): string {
+export function interpolate(template: string, vars: Partial<PromptVariables>): string {
   return template.replace(/\{\{\s*([a-zA-Z0-9_.]+)\s*\}\}/g, (_match, rawKey: string) => {
     // Unterstützt {{foo}} und {{custom_fields.foo}} (punkt-pfad in custom_fields_json)
     if (rawKey.startsWith("custom_fields.")) {

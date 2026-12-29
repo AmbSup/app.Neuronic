@@ -27,11 +27,21 @@ describe("gpt-live", () => {
     expect(o.voice).toEqual({ provider: "openai", voiceId: "juni" });
     expect(o.firstMessage).toBe("Hallo");
     expect(o.keypadInputPlan).toEqual({ enabled: true });
+    expect(o.model.speaker.instructions).not.toContain("Sprachbox abhebt");
     expect(o.model.speaker.instructions).toContain("Delegation policy");
     expect(o.model.speaker.instructions.trimEnd().endsWith("delegiere im selben Zug.")).toBe(true);
     const endHook = o.hooks.find((h) => h.do.some((d) => d.type === "tool"));
     expect(endHook?.options.timeoutSeconds).toBe(15);
     expect(endHook?.do.at(-1)).toEqual({ type: "tool", tool: { type: "endCall" } });
+  });
+
+  it("nimmt die Mailbox-Nachricht in den Speaker-Prompt", () => {
+    const o = buildGptLiveOverrides({
+      systemPrompt: "S", firstMessage: "F", tools: [], vars: {},
+      callStrategy: { voice_mode: "gpt-live" }, voicemailMessage: "Bitte rufen Sie zurück.",
+    });
+    expect(o.model.speaker.instructions).toContain("Sprachbox abhebt");
+    expect(o.model.speaker.instructions).toContain("„Bitte rufen Sie zurück.“");
   });
 
   it("übernimmt Stimme/Modell aus call_strategy", () => {
