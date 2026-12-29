@@ -168,7 +168,16 @@ async function releaseLeadFromCalling(
 
 function deriveLeadStatus(analysis: SalesCallAnalysis): string | null {
   if (analysis.meeting_booked) return "meeting_booked";
-  if (analysis.interest_level === "none" || analysis.next_action === "dead_lead") return "not_interested";
+  if (analysis.next_action === "dead_lead") return "not_interested";
+  // Mailbox, Ansage oder Abbruch ohne echtes Gespräch: interest_level ist dann
+  // "none", aber der Lead hat nicht abgelehnt. Bei Rückruf/Nurture bleibt er kontaktiert.
+  if (
+    analysis.interest_level === "none" &&
+    analysis.next_action !== "call_back" &&
+    analysis.next_action !== "nurture"
+  ) {
+    return "not_interested";
+  }
   return "contacted";
 }
 
