@@ -166,6 +166,47 @@ Antworte NUR mit dem Satz, keine Anführungszeichen, keine Einleitung.`;
   }
 }
 
+// Antworten für die interne Benachrichtigungs-Mail: jede Frage mit der
+// gewählten Antwort (Labels statt Roh-Values), auch Freitext-Felder.
+// Antwort-Keys sind content.question oder block.id (siehe funnel-player
+// answerKey()); für block.ids suchen wir einen lesbaren Titel im Block.
+async function loadAnswerLinesForEmail(
+  supabase: ReturnType<typeof createAdminClient>,
+  funnelId: string,
+  answers: Record<string, unknown> | null | undefined,
+): Promise<string[]> {
+  if (!answers || Object.keys(answers).length === 0) return [];
+  try {
+    const { data: pages } = await supabase
+      .from("funnel_pages")
+      .select("blocks")
+      .eq("funnel_id", funnelId)
+      .order("page_order");
+    const pageList = (pages ?? []) as Array<{ blocks?: unknown }>;
+    const resolved = resolveAnswerLabels(pageList, answers);
+
+    const titleById: Record<string, string> = {};
+    const walk = (blocks: Array<{ id?: string; content?: Record<string, unknown> }>) => {
+      for (const b of blocks ?? []) {
+        const c = (b.content ?? {}) as Record<string, unknown>;
+        const title = [c.question, c.label, c.headline, c.placeholder]
+          .find((v): v is string => typeof v === "string" && v.trim().length > 0);
+        if (b.id && title) titleById[b.id] = title.trim();
+        if (Array.isArray(c.children)) walk(c.children as Array<{ id?: string; content?: Record<string, unknown> }>);
+      }
+    };
+    for (const p of pageList) walk((p.blocks ?? []) as Array<{ id?: string; content?: Record<string, unknown> }>);
+
+    const clean = (v: string) => v.replace(/[\r\n]+/g, " ").trim().slice(0, 500);
+    return Object.entries(resolved)
+      .filter(([, vals]) => vals.some((v) => v.trim()))
+      .map(([key, vals]) => `${clean(titleById[key] ?? key)}: ${vals.map(clean).filter(Boolean).join(", ")}`);
+  } catch (err) {
+    console.error("[apply/notify] Antworten für Mail nicht ladbar:", err);
+    return [];
+  }
+}
+
 export async function POST(req: NextRequest) {
   try {
     const supabase = createAdminClient();
@@ -256,6 +297,7 @@ export async function POST(req: NextRequest) {
             person_name: name,
             phone: phone || "",
             email,
+            answer_lines: await loadAnswerLinesForEmail(supabase, funnel_id, answers),
             side: "sales",
             call: callState,
             link: `${req.nextUrl.origin}/sales/leads/${result.sales_lead_id}`,
@@ -356,11 +398,12 @@ export async function POST(req: NextRequest) {
     // Notification (fire-and-forget via after — survival auf Vercel).
     // Auch bei test_mode aktiv, damit der Operator beim Testen sieht ob
     // alles durchläuft.
-    after(() => notifyFunnelSubmit({
+    after(async () => notifyFunnelSubmit({
       funnel_name: funnelName,
       person_name: name,
       phone: phone || "",
       email,
+      answer_lines: await loadAnswerLinesForEmail(supabase, funnel_id, answers),
       side: "recruiting",
       call: null,
       link: `${req.nextUrl.origin}/applicants/${applicationId}`,
@@ -671,12 +714,13 @@ function extractAiConsentText(pages: Array<{ blocks?: unknown }> | null): string
 // zu diesem Zeitpunkt schon gespeichert.
 //
 // Empfänger: FUNNEL_NOTIFY_EMAIL, sonst BOOKING_NOTIFY_EMAIL, sonst das
-// Absender-Postfach selbst (SMTP_USER).
+// Absender-Postfach selbst (SMTP_USER). Die Mail enthält alle Funnel-Eingaben.
 async function notifyFunnelSubmit(payload: {
   funnel_name: string;
   person_name: string;
   phone: string;
   email: string;
+  answer_lines: string[];
   side: "sales" | "recruiting";
   call: CallResult["state"] | null;
   link: string;
@@ -698,6 +742,9 @@ async function notifyFunnelSubmit(payload: {
     `E-Mail: ${oneLine(payload.email)}`,
     `Funnel: ${payload.funnel_name}`,
     ...(payload.call ? [`KI-Anruf: ${callText[payload.call]}`] : []),
+    "",
+    "Eingaben im Funnel:",
+    ...(payload.answer_lines.length > 0 ? payload.answer_lines.map((l) => `- ${l}`) : ["- (keine weiteren Angaben)"]),
     "",
     `Details: ${payload.link}`,
   ].join("\n");
