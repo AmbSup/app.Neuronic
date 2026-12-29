@@ -38,6 +38,19 @@ const secondaryGroups: Array<{ label: string; items: NavItem[] }> = [
   ] },
 ];
 
+const HOMEPAGE_URL = "https://neuronic-automation.ai";
+
+function HomepageLink() {
+  return (
+    <a href={HOMEPAGE_URL} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 font-label text-sm font-semibold text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+      <span className="material-symbols-outlined text-xl" aria-hidden="true">public</span>
+      <span className="flex-1">Homepage</span>
+      <span className="material-symbols-outlined text-base text-outline" aria-hidden="true">open_in_new</span>
+      <span className="sr-only">(öffnet in neuem Tab)</span>
+    </a>
+  );
+}
+
 function NavLink({ item, active, onNavigate }: { item: NavItem; active: boolean; onNavigate?: () => void }) {
   return (
     <Link href={item.href} onClick={onNavigate} aria-current={active ? "page" : undefined} className={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 font-label text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${active ? "bg-primary-container text-on-primary-container" : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface"}`}>
@@ -108,6 +121,7 @@ export function Sidebar() {
               ))}
             </div>
           </details>
+          <div className="mt-4 border-t border-outline-variant/20 pt-4"><HomepageLink /></div>
         </nav>
         <div ref={accountRef} className="relative border-t border-outline-variant/20 p-3">
           <button type="button" onClick={() => setAccountOpen((open) => !open)} aria-expanded={accountOpen} aria-controls="account-menu" className="flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-left hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
@@ -140,6 +154,7 @@ export function Sidebar() {
             <div className="mb-4 flex items-center justify-between"><strong className="font-body text-base">Alle Bereiche</strong><button type="button" onClick={() => setMobileOpen(false)} className="flex h-11 w-11 items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><span className="material-symbols-outlined" aria-hidden="true">close</span><span className="sr-only">Schließen</span></button></div>
             <nav aria-label="Alle Bereiche" className="space-y-5">
               {secondaryGroups.map((group) => <div key={group.label}><p className="mb-1 px-3 font-label text-xs font-bold text-outline">{group.label}</p><div className="space-y-1">{group.items.map((item) => <NavLink key={item.href} item={item} active={isActive(item.href)} onNavigate={() => setMobileOpen(false)} />)}</div></div>)}
+              <div className="border-t border-outline-variant/20 pt-4"><HomepageLink /></div>
             </nav>
           </aside>
         </div>
