@@ -4,6 +4,7 @@ import { buildSystemPrompt, buildFirstMessage } from "@/lib/vapi-prompts/builder
 import { salesTools } from "@/lib/vapi-prompts/tool-definitions";
 import { buildGptLiveOverrides, isGptLive } from "@/lib/vapi-prompts/gpt-live";
 import { anredeName, normalizeSalutation } from "@/lib/salutation";
+import { buildVoicemailMessage } from "@/lib/vapi-prompts/voicemail";
 import type { SalesProgramType } from "@/lib/vapi-prompts/schemas";
 import { requireWriterOrN8n } from "@/lib/auth/guards";
 import { matchOfferForLead, type MatchedOffer } from "@/lib/sales/match";
@@ -469,13 +470,21 @@ export async function POST(req: NextRequest) {
   // Siehe src/lib/vapi-prompts/gpt-live.ts.
   const gptLive = isGptLive(callStrategy);
 
+  // Mailbox-Nachricht pro Program (call_strategy.voicemail_message), sonst
+  // neutraler Standard. Ersetzt immer den Recruiting-Text am Vapi-Assistant.
+  const voicemailMessage = buildVoicemailMessage(callStrategy, vars);
+
   const vapiPayload = gptLive
     ? {
         phoneNumberId,
         customer: { number: vapiCustomerNumber },
         assistantId,
         assistantOverrides: {
-          ...buildGptLiveOverrides({ systemPrompt, firstMessage, tools: salesTools, vars, callStrategy }),
+          ...buildGptLiveOverrides({ systemPrompt, firstMessage, tools: salesTools, vars, callStrategy, voicemailMessage }),
+          // Ob Vapis Mailbox-Erkennung bei GPT-Live greift, ist nicht
+          // dokumentiert. Falls ja, soll sie diesen Text sprechen und nicht
+          // den alten Assistant-Text. Zusätzlich regelt der Speaker-Prompt das.
+          voicemailMessage,
           variableValues: vars,
         },
       }
@@ -495,6 +504,9 @@ export async function POST(req: NextRequest) {
       firstMessage,
       variableValues: vars,
       endCallPhrases,
+      // Mailbox: Vapi erkennt Ansage/Piepton und spricht danach den Text.
+      voicemailDetection: { provider: "vapi" },
+      voicemailMessage,
     },
   };
 

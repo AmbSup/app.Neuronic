@@ -17,6 +17,7 @@ type CallStrategy = {
   fallback_resource_url?: string;
   verbal_commitment_required?: boolean;
   caller_name?: string;
+  voicemail_message?: string;
   tone_formality?: "formell" | "locker" | "";
   tone_warmth?: "sachlich" | "warm" | "";
   urgency_trigger?: string;
@@ -580,6 +581,16 @@ export default function ProgramEditPage({ params }: { params: Promise<{ id: stri
               onChange={(v) => updateStrategy("caller_name", v)}
               placeholder="Jonas"
             />
+            <TextArea
+              label="Mailbox-Nachricht (wenn der Lead nicht abhebt)"
+              value={strategy.voicemail_message ?? ""}
+              onChange={(v) => updateStrategy("voicemail_message", v)}
+              rows={5}
+              placeholder="Guten Tag, {{anrede_name}}, hier ist {{caller_name}}, die KI-Assistentin von Neuronic Automation, im Auftrag von … Sie erreichen ihn unter null null vier drei, … Schönen Tag noch."
+            />
+            <p className="font-label text-[10px] text-outline -mt-2">
+              Variablen: {"{{anrede_name}}"} (z.B. „Herr Huber“), {"{{caller_name}}"}, {"{{caller_company}}"}. Telefonnummern in Worten und Gruppen schreiben. Die KI muss sich als KI-Assistentin zu erkennen geben. Leer = neutraler Standardtext.
+            </p>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="font-label text-xs text-outline block mb-1.5">Formalität</label>
