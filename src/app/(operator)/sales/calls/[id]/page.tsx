@@ -55,7 +55,10 @@ export default function SalesCallDetailPage({ params }: { params: Promise<{ id: 
   const [call, setCall] = useState<CallDetail | null>(null);
   const [funnel, setFunnel] = useState<{ id: string; name: string; slug: string } | null>(null);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState<"analysis" | "transcript">("analysis");
+  // Transkript ist der Standard-Tab: man will meist zuerst lesen, was gesagt wurde.
+  const [tab, setTab] = useState<"analysis" | "transcript">("transcript");
+  const [transcriptView, setTranscriptView] = useState<"text" | "chat">("text");
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     const supabase = createClient();
@@ -101,6 +104,20 @@ export default function SalesCallDetailPage({ params }: { params: Promise<{ id: 
     ?? [call.sales_lead.first_name, call.sales_lead.last_name].filter(Boolean).join(" ")
     ?? call.sales_lead.phone;
   const segments: TranscriptSegment[] = call.transcript?.segments ?? [];
+  // Fließtext: „KI: …“ / „Lead: …“ pro Wortmeldung, sonst Vapis full_text.
+  const transcriptText = segments.length > 0
+    ? segments.map((s) => `${s.speaker === "user" ? "Lead" : "KI"}: ${s.text}`).join("\n\n")
+    : (call.transcript?.full_text ?? "");
+
+  async function copyTranscript() {
+    try {
+      await navigator.clipboard.writeText(transcriptText);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  }
 
   return (
     <div className="px-8 pt-10 pb-32 max-w-[1200px]">
@@ -207,8 +224,8 @@ export default function SalesCallDetailPage({ params }: { params: Promise<{ id: 
         <div className="col-span-12 lg:col-span-8">
           <div className="bg-surface-container-lowest rounded-2xl shadow-[0_12px_32px_-4px_rgba(45,52,51,0.06)] overflow-hidden">
             <div className="flex border-b border-outline-variant/10">
-              <TabBtn active={tab === "analysis"} onClick={() => setTab("analysis")} label="Analyse" icon="insights" />
               <TabBtn active={tab === "transcript"} onClick={() => setTab("transcript")} label="Transkript" icon="subtitles" count={segments.length} />
+              <TabBtn active={tab === "analysis"} onClick={() => setTab("analysis")} label="Analyse" icon="insights" />
             </div>
 
             <div className="p-6">
@@ -267,26 +284,57 @@ export default function SalesCallDetailPage({ params }: { params: Promise<{ id: 
                 )
               )}
               {tab === "transcript" && (
-                segments.length > 0 ? (
-                  <div className="space-y-2 max-h-[600px] overflow-y-auto">
-                    {segments.map((s) => (
-                      <div key={s.index} className={`flex gap-3 ${s.speaker === "user" ? "flex-row-reverse" : ""}`}>
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${s.speaker === "user" ? "bg-tertiary-container/40 text-tertiary" : "bg-primary-container/40 text-primary"}`}>
-                          <span className="material-symbols-outlined text-sm">{s.speaker === "user" ? "person" : "support_agent"}</span>
-                        </div>
-                        <div className={`flex-1 max-w-[80%] ${s.speaker === "user" ? "text-right" : ""}`}>
-                          <div className="font-label text-xs text-outline mb-0.5">{s.speaker === "user" ? "Lead" : "Agent"}</div>
-                          <div className={`inline-block px-4 py-2 rounded-2xl font-body text-sm ${s.speaker === "user" ? "bg-tertiary-container/30" : "bg-surface-container"}`}>
-                            {s.text}
-                          </div>
-                        </div>
+                transcriptText ? (
+                  <div>
+                    <div className="flex items-center justify-between gap-3 mb-4">
+                      <div className="flex gap-1 bg-surface-container-low rounded-lg p-1">
+                        {([{ v: "text", l: "Text" }, { v: "chat", l: "Chat" }] as const).map((o) => (
+                          <button
+                            key={o.v}
+                            type="button"
+                            onClick={() => setTranscriptView(o.v)}
+                            disabled={o.v === "chat" && segments.length === 0}
+                            className={`px-3 py-1 rounded-md font-label text-xs font-bold transition-colors disabled:opacity-40 ${
+                              transcriptView === o.v ? "bg-primary text-on-primary" : "text-on-surface-variant hover:bg-surface-container"
+                            }`}
+                          >
+                            {o.l}
+                          </button>
+                        ))}
                       </div>
-                    ))}
+                      <button
+                        type="button"
+                        onClick={copyTranscript}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-outline-variant/30 font-label text-xs font-bold text-on-surface-variant hover:bg-surface-container transition-colors"
+                      >
+                        <span className="material-symbols-outlined text-sm">{copied ? "check" : "content_copy"}</span>
+                        {copied ? "Kopiert" : "Kopieren"}
+                      </button>
+                    </div>
+                    {transcriptView === "chat" && segments.length > 0 ? (
+                      <div className="space-y-2 max-h-[600px] overflow-y-auto">
+                        {segments.map((s) => (
+                          <div key={s.index} className={`flex gap-3 ${s.speaker === "user" ? "flex-row-reverse" : ""}`}>
+                            <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${s.speaker === "user" ? "bg-tertiary-container/40 text-tertiary" : "bg-primary-container/40 text-primary"}`}>
+                              <span className="material-symbols-outlined text-sm">{s.speaker === "user" ? "person" : "support_agent"}</span>
+                            </div>
+                            <div className={`flex-1 max-w-[80%] ${s.speaker === "user" ? "text-right" : ""}`}>
+                              <div className="font-label text-xs text-outline mb-0.5">{s.speaker === "user" ? "Lead" : "KI"}</div>
+                              <div className={`inline-block px-4 py-2 rounded-2xl font-body text-sm ${s.speaker === "user" ? "bg-tertiary-container/30" : "bg-surface-container"}`}>
+                                {s.text}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="font-body text-sm text-on-surface whitespace-pre-wrap leading-relaxed select-text max-h-[600px] overflow-y-auto">
+                        {transcriptText}
+                      </div>
+                    )}
                   </div>
-                ) : call.transcript?.full_text ? (
-                  <pre className="font-body text-sm text-on-surface whitespace-pre-wrap">{call.transcript.full_text}</pre>
                 ) : (
-                  <p className="font-body text-sm text-outline">Kein Transkript verfügbar.</p>
+                  <p className="font-body text-sm text-outline">Kein Transkript verfügbar. Es erscheint, sobald der Anruf beendet und von Vapi übertragen ist.</p>
                 )
               )}
             </div>
