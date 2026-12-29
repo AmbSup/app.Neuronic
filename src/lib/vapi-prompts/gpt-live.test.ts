@@ -27,9 +27,10 @@ describe("gpt-live", () => {
     expect(o.voice).toEqual({ provider: "openai", voiceId: "juni" });
     expect(o.firstMessage).toBe("Hallo");
     expect(o.keypadInputPlan).toEqual({ enabled: true });
-    expect(o.model.speaker.instructions).toContain("Anruf jetzt beenden");
+    expect(o.model.speaker.instructions).toContain("Delegation policy");
+    expect(o.model.speaker.instructions.trimEnd().endsWith("delegiere im selben Zug.")).toBe(true);
     const endHook = o.hooks.find((h) => h.do.some((d) => d.type === "tool"));
-    expect(endHook?.options.timeoutSeconds).toBe(20);
+    expect(endHook?.options.timeoutSeconds).toBe(15);
     expect(endHook?.do.at(-1)).toEqual({ type: "tool", tool: { type: "endCall" } });
   });
 
