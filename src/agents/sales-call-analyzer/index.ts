@@ -151,6 +151,21 @@ Antworte mit folgendem JSON (kein Markdown, nur reines JSON):
 }
 
 // Pipeline status, basierend auf Analyse-Ergebnis
+// Der Anruf ist vorbei, auch wenn die Auswertung scheitert (z.B. LLM nicht
+// erreichbar). Ohne das bliebe der Lead dauerhaft auf "calling" („Im Call“).
+// Nur "calling" wird zurückgesetzt, andere Status bleiben unangetastet.
+async function releaseLeadFromCalling(
+  supabase: ReturnType<typeof createAdminClient>,
+  salesLeadId: string,
+): Promise<void> {
+  const { error } = await supabase
+    .from("sales_leads")
+    .update({ status: "contacted" })
+    .eq("id", salesLeadId)
+    .eq("status", "calling");
+  if (error) console.error("[sales-call-analyzer] lead status reset failed:", error);
+}
+
 function deriveLeadStatus(analysis: SalesCallAnalysis): string | null {
   if (analysis.meeting_booked) return "meeting_booked";
   if (analysis.interest_level === "none" || analysis.next_action === "dead_lead") return "not_interested";
@@ -269,6 +284,7 @@ export async function runSalesCallAnalysis(options: {
     });
   } catch (e) {
     console.error("[sales-call-analyzer] Claude error:", e);
+    await releaseLeadFromCalling(supabase, call.sales_lead_id);
     return null;
   }
 
@@ -297,6 +313,7 @@ export async function runSalesCallAnalysis(options: {
 
   if (analysisErr || !analysis) {
     console.error("[sales-call-analyzer] analysis upsert error:", analysisErr);
+    await releaseLeadFromCalling(supabase, call.sales_lead_id);
     return null;
   }
 
