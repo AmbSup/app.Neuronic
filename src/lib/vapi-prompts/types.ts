@@ -35,6 +35,8 @@ export type PromptVariables = {
   product_pitch: string;
   value_proposition: string;
   target_persona: string;
+  /** Freitext aus sales_programs.knowledge_text (Firma, Team, Angebote, FAQ). */
+  program_knowledge?: string;
   booking_link: string;
   caller_company: string;        // OPERATOR-Firma (z.B. "Neuronic") — für Opener: "Hier ist X von {{caller_company}}"
 

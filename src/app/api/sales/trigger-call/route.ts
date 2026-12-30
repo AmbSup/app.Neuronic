@@ -31,6 +31,7 @@ type Program = {
   auto_dial: boolean;
   system_prompt_override: string | null;
   first_message_override: string | null;
+  knowledge_text: string | null;
   cal_username: string | null;
   cal_event_type_slug: string | null;
   cal_timezone: string | null;
@@ -81,7 +82,7 @@ export async function POST(req: NextRequest) {
         id, name, product_pitch, value_proposition, target_persona, booking_link,
         vapi_assistant_id, vapi_phone_number_id, caller_phone_number,
         program_type, language, call_strategy, auto_dial,
-        system_prompt_override, first_message_override,
+        system_prompt_override, first_message_override, knowledge_text,
         cal_username, cal_event_type_slug, cal_timezone,
         company:companies(name)
       )
@@ -295,6 +296,7 @@ export async function POST(req: NextRequest) {
     product_pitch: program.product_pitch ?? "",
     value_proposition: program.value_proposition ?? "",
     target_persona: program.target_persona ?? "",
+    program_knowledge: program.knowledge_text ?? "",
     booking_link: program.booking_link ?? "",
     // Operator-Firma — Joined aus sales_programs.company. Fällt auf program.name zurück
     // falls die Join-Beziehung leer ist (defensiv, sollte nicht passieren).

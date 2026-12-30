@@ -271,3 +271,30 @@ describe("buildSystemPrompt — Template-Selection + Fallback", () => {
     // aber wir sicherstellen dass der Build durchläuft + die Lead-Vars drin sind.
   });
 });
+
+// ─── Wissen für die Anruf-KI ────────────────────────────────────────────────
+
+describe("buildSystemPrompt — Wissen über die eigene Firma", () => {
+  it("mit Wissen: Block mit Text und Nicht-erfinden-Regel am Ende", () => {
+    const out = buildSystemPrompt("generic", makeVars({
+      program_knowledge: "Kernkompetenzen: KI-Telefonassistenz und Büroautomatisierung.",
+    }));
+    expect(out).toContain("## Wissen über Neuronic Automation");
+    expect(out).toContain("Kernkompetenzen: KI-Telefonassistenz und Büroautomatisierung.");
+    expect(out).toContain("erfinde nichts");
+    expect(out.trimEnd().endsWith("---")).toBe(true);
+  });
+
+  it("ohne Wissen: nur die Leitplanke, kein leerer Wissensblock", () => {
+    const out = buildSystemPrompt("generic", makeVars({ program_knowledge: "   " }));
+    expect(out).toContain("## Fragen zu Neuronic Automation");
+    expect(out).toContain("Erfinde keine Fakten");
+    expect(out).not.toContain("## Wissen über");
+  });
+
+  it("EN-Programm: englischer Block", () => {
+    const out = buildSystemPrompt("generic", makeVars({ program_knowledge: "We are a small team." }), "en");
+    expect(out).toContain("## What you know about Neuronic Automation");
+    expect(out).toContain("We are a small team.");
+  });
+});

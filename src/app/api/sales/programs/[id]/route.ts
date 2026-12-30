@@ -10,7 +10,10 @@ const EDITABLE_FIELDS = [
   "caller_phone_number", "booking_link", "meta_form_ids",
   "auto_dial", "status", "system_prompt_override", "first_message_override",
   "cal_username", "cal_event_type_slug", "cal_timezone",
+  "knowledge_text",
 ] as const;
+
+const KNOWLEDGE_MAX = 20000;
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireReader();
@@ -53,6 +56,18 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       .maybeSingle();
     const existing = (current?.call_strategy as Record<string, unknown> | null) ?? {};
     update.call_strategy = { ...existing, ...(body.call_strategy as Record<string, unknown>) };
+  }
+
+  if ("knowledge_text" in update) {
+    const k = update.knowledge_text;
+    if (k != null && typeof k !== "string") {
+      return NextResponse.json({ error: "knowledge_text muss Text sein" }, { status: 400 });
+    }
+    const trimmed = typeof k === "string" ? k.trim() : "";
+    if (trimmed.length > KNOWLEDGE_MAX) {
+      return NextResponse.json({ error: `Wissen ist zu lang (max. ${KNOWLEDGE_MAX} Zeichen)` }, { status: 400 });
+    }
+    update.knowledge_text = trimmed || null;
   }
 
   if (Object.keys(update).length === 0) {

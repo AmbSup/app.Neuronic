@@ -68,6 +68,7 @@ type Program = {
   call_strategy: CallStrategy | null;
   system_prompt_override: string | null;
   first_message_override: string | null;
+  knowledge_text: string | null;
   cal_username: string | null;
   cal_event_type_slug: string | null;
   cal_timezone: string | null;
@@ -226,6 +227,7 @@ export default function ProgramEditPage({ params }: { params: Promise<{ id: stri
       status: form.status,
       system_prompt_override: form.system_prompt_override,
       first_message_override: form.first_message_override,
+      knowledge_text: form.knowledge_text,
       // call_strategy wird server-seitig mit existierendem JSONB gemerget,
       // damit unbekannte Keys (z.B. von Migrationen) erhalten bleiben.
       call_strategy: strategy,
@@ -474,6 +476,23 @@ export default function ProgramEditPage({ params }: { params: Promise<{ id: stri
           <Card label="Pitch & Targeting" icon="record_voice_over">
             <TextArea label="Produkt-Pitch (1-2 Sätze: Was bieten wir an?)" value={form.product_pitch ?? ""} onChange={(v) => update("product_pitch", v)} rows={4} />
             <TextArea label="Zielpersona (Wer ist die Zielperson?)" value={form.target_persona ?? ""} onChange={(v) => update("target_persona", v)} rows={4} />
+          </Card>
+
+          <Card label="Wissen für die Anruf-KI" icon="menu_book">
+            <p className="font-body text-xs text-outline -mt-2 mb-1">
+              Was die KI über Ihre Firma sagen darf: Team und Berater, Standort, Kernkompetenzen, Angebote, Referenzen, Preisrahmen, häufige Fragen.
+              Die KI antwortet nur daraus, kurz, und erfindet nichts. Fehlt etwas, verweist sie auf den Termin.
+            </p>
+            <TextArea
+              label=""
+              value={form.knowledge_text ?? ""}
+              onChange={(v) => update("knowledge_text", v)}
+              rows={14}
+              placeholder={"Wer wir sind: …\nTeam und Berater: …\nKernkompetenzen: …\nAngebote: …\nHäufige Fragen:\n- Was kostet das? …"}
+            />
+            <p className={`font-label text-xs text-right ${(form.knowledge_text?.length ?? 0) > 20000 ? "text-error" : "text-outline"}`}>
+              {(form.knowledge_text?.length ?? 0).toLocaleString("de-AT")} / 20.000 Zeichen
+            </p>
           </Card>
 
           <Card label="Sales-Strategie" icon="psychology">
