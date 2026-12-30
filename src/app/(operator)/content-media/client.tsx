@@ -488,6 +488,33 @@ function EditDialog({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [originalUrl, setOriginalUrl] = useState<string | null>(null);
+  const [shareNote, setShareNote] = useState<string | null>(null);
+
+  // Am Handy: Teilen-Menü mit der Datei („Bild sichern“, Instagram, LinkedIn …).
+  // Ohne Datei-Teilen (meist am Desktop) wird die Datei heruntergeladen.
+  async function shareFile() {
+    if (!originalUrl) return;
+    setShareNote(null);
+    try {
+      const res = await fetch(originalUrl);
+      if (!res.ok) throw new Error(String(res.status));
+      const blob = await res.blob();
+      const file = new File([blob], asset.file_name, { type: blob.type || asset.mime_type });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: asset.title ?? asset.file_name });
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = asset.file_name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } catch (e) {
+      if (e instanceof DOMException && e.name === "AbortError") return; // Teilen abgebrochen
+      setShareNote("Teilen hat nicht geklappt. Bitte „Original öffnen“ nutzen und das Bild lange antippen.");
+    }
+  }
 
   useEffect(() => {
     ref.current?.showModal();
@@ -610,6 +637,7 @@ function EditDialog({
             <input className={`${input} mt-1.5`} value={tags} onChange={(e) => setTags(e.target.value)} />
           </label>
           {error && <p className="font-body text-sm text-error" role="alert">{error}</p>}
+          {shareNote && <p className="font-body text-sm text-error" role="alert">{shareNote}</p>}
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <button
               type="button"
@@ -619,6 +647,15 @@ function EditDialog({
             >
               Speichern
             </button>
+            {originalUrl && (
+              <button
+                type="button"
+                onClick={() => void shareFile()}
+                className="min-h-11 rounded-xl bg-secondary-container px-4 py-2.5 font-label text-xs font-bold uppercase tracking-widest text-on-secondary-container hover:opacity-90"
+              >
+                Aufs Handy / Teilen
+              </button>
+            )}
             {originalUrl && (
               <a href={originalUrl} target="_blank" rel="noopener" className="min-h-11 rounded-xl px-4 py-2.5 font-label text-xs font-bold uppercase tracking-widest text-primary hover:bg-surface-container">
                 Original öffnen

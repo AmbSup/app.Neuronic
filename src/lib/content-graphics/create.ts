@@ -21,14 +21,16 @@ export const GraphicSpec = z
     topline: z.string().trim().max(32).optional(),
     kicker: z.string().trim().max(110).optional(),
     headline: z.string().trim().min(1).max(48),
-    items: z.array(z.string().trim().min(1).max(52)).min(2).max(5),
+    items: z.array(z.string().trim().min(1).max(52)).max(5).default([]),
     cta: z.string().trim().max(44).optional(),
     /** Titel in der Mediathek, z.B. "Tag 3: SVB – Frage". */
     title: z.string().trim().min(1).max(120),
     tags: z.array(z.string()).max(20).optional(),
   })
   // Fünf Einträge nur bei Lehren (Rückblick); Optionen gehen nur bis D.
-  .refine((s) => s.template === "lehre" || s.items.length <= 4, { message: "Höchstens 4 Optionen", path: ["items"] });
+  .refine((s) => s.template === "lehre" || s.items.length <= 4, { message: "Höchstens 4 Optionen", path: ["items"] })
+  // Frage und Lehre brauchen mindestens 2 Einträge; Blanko hat keine.
+  .refine((s) => (s.template === "blanko" ? s.items.length === 0 : s.items.length >= 2), { message: "Frage/Lehre: mindestens 2 Einträge, Blanko: keine", path: ["items"] });
 export type GraphicSpec = z.infer<typeof GraphicSpec>;
 
 export class GraphicError extends Error {
