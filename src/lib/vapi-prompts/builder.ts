@@ -165,6 +165,56 @@ ${vars.product_pitch ? `**Pitch:** ${vars.product_pitch}\n` : ""}${vars.value_pr
 **HEUTE:** ${vars.today_weekday_de}, ${vars.today_iso} (Termine MÜSSEN in der Zukunft liegen)`;
 }
 
+export const PROGRAM_KNOWLEDGE_MAX = 20000;
+
+/**
+ * Wissen über die eigene Firma (sales_programs.knowledge_text). Mit Text:
+ * Antworten nur daraus, kurz, nichts erfinden. Ohne Text: nur die Leitplanke,
+ * dass keine Fakten über die eigene Firma erfunden werden.
+ */
+export function buildKnowledgeBlock(vars: Partial<PromptVariables>, language: string = "de"): string {
+  const text = (vars.program_knowledge ?? "").trim().slice(0, PROGRAM_KNOWLEDGE_MAX);
+  const company = vars.caller_company || "uns";
+  if (language === "en") {
+    if (!text) {
+      return `
+
+## Questions about ${company}
+If the lead asks about our company, team, consultants, core skills, references or prices: answer only from the pitch above. Never invent facts, names, numbers, clients or prices. If you don't know, say so briefly and offer to cover it in the meeting.`;
+    }
+    return `
+
+## What you know about ${company} (for the lead's questions)
+When the lead asks about our company, team, consultants, core skills, offers, references or prices, answer ONLY from this knowledge:
+- Short: one or two sentences, only what was asked. Never read it out.
+- Then steer back to the lead's own topic or to the meeting.
+- If it is not in here, do not invent anything (no numbers, names, clients, prices). Say: "I can't tell you that exactly right now, we'll gladly cover it in the meeting."
+- Mention prices only if they are stated here explicitly.
+
+---
+${text}
+---`;
+  }
+  if (!text) {
+    return `
+
+## Fragen zu ${company}
+Fragt der Kunde nach unserer Firma, dem Team, den Beratern, Kernkompetenzen, Referenzen oder Preisen: Antworte nur aus dem Pitch oben. Erfinde keine Fakten, Namen, Zahlen, Kunden oder Preise. Weißt du etwas nicht, sag das kurz und biete an, es im Termin zu klären.`;
+  }
+  return `
+
+## Wissen über ${company} (für Fragen des Kunden)
+Fragt der Kunde nach unserer Firma, dem Team, den Beratern, Kernkompetenzen, Angeboten, Referenzen oder Preisen, antworte NUR aus diesem Wissen:
+- Kurz: ein bis zwei Sätze, nur das Gefragte. Nie vorlesen.
+- Danach zurück zum Thema des Kunden oder zur Terminfrage.
+- Steht etwas nicht hier, erfinde nichts (keine Zahlen, Namen, Kunden, Preise). Sag sinngemäß: „Das kann ich Ihnen jetzt nicht genau sagen, das klären wir gern im Termin.“
+- Preise nennst du nur, wenn sie hier ausdrücklich stehen.
+
+---
+${text}
+---`;
+}
+
 /** Rendert den kompletten System-Prompt für einen Call. */
 export function buildSystemPrompt(
   programType: SalesProgramType,
@@ -184,7 +234,8 @@ export function buildSystemPrompt(
     interpolate(bodyTemplate, vars) +
     buildStrategyBlock(vars) +
     buildCalendarBlock(vars) +
-    buildContextBlock(vars);
+    buildContextBlock(vars) +
+    buildKnowledgeBlock(vars, language);
   return raw;
 }
 

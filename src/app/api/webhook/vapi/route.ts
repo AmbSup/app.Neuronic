@@ -49,6 +49,7 @@ type CachedProgram = {
   product_pitch?: string;
   value_proposition?: string;
   target_persona?: string;
+  knowledge_text?: string;
   booking_link?: string;
   vapi_assistant_id?: string;
   program_type?: SalesProgramType;
@@ -177,6 +178,7 @@ export async function POST(req: NextRequest) {
           product_pitch: program.product_pitch ?? "",
           value_proposition: program.value_proposition ?? "",
           target_persona: program.target_persona ?? "",
+          program_knowledge: program.knowledge_text ?? "",
           booking_link: program.booking_link ?? "",
 
           hook_promise: hookOneLiner,

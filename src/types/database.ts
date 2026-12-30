@@ -2141,6 +2141,7 @@ export type Database = {
           script_guidelines: string | null
           status: string
           system_prompt_override: string | null
+          knowledge_text: string | null
           target_persona: string | null
           updated_at: string
           value_proposition: string | null
@@ -2169,6 +2170,7 @@ export type Database = {
           script_guidelines?: string | null
           status?: string
           system_prompt_override?: string | null
+          knowledge_text?: string | null
           target_persona?: string | null
           updated_at?: string
           value_proposition?: string | null
@@ -2196,6 +2198,7 @@ export type Database = {
           script_guidelines?: string | null
           status?: string
           system_prompt_override?: string | null
+          knowledge_text?: string | null
           target_persona?: string | null
           updated_at?: string
           value_proposition?: string | null
