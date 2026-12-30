@@ -1430,6 +1430,37 @@ export type Database = {
           },
         ]
       }
+      kromatic_interest: {
+        Row: {
+          consent: boolean
+          created_at: string
+          email: string | null
+          id: string
+          product_id: string
+          variant: string | null
+          visitor_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          consent?: boolean
+          created_at?: string
+          email?: string | null
+          id?: string
+          product_id: string
+          variant?: string | null
+          visitor_id?: string | null
+        }
+        Update: {
+          consent?: boolean
+          created_at?: string
+          email?: string | null
+          id?: string
+          product_id?: string
+          variant?: string | null
+          visitor_id?: string | null
+        }
+        Relationships: []
+      }
       optimization_log: {
         Row: {
           action: Database["public"]["Enums"]["optimization_action"]
