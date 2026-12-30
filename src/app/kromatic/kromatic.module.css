@@ -48,7 +48,7 @@
 .step p{margin:0;color:var(--mute)}
 .footer{background:#111214;color:var(--mute);font-size:14px}
 .footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
-.dialog{border:0;border-radius:12px;background:var(--panel);color:var(--ink);padding:0;width:min(520px,calc(100vw - 32px))}
+.dialog{margin:auto;border:0;border-radius:12px;background:var(--panel);color:var(--ink);padding:0;width:min(520px,calc(100vw - 32px))}
 .dialog::backdrop{background:rgba(0,0,0,.65)}
 .dlg{padding:22px}
 .dlgHead{display:flex;gap:14px;align-items:center;margin-bottom:14px}
@@ -63,5 +63,29 @@
 .row .btn{flex:1}
 .err{color:#ff9b9b;font-size:14px;margin-top:10px}
 .small{font-size:13px;color:var(--mute)}
+.zoomBtn{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in}
+.cardTitle,.dlgTitle,.h1,.h2,.stepTitle{color:var(--ink)}
+.titleBtn{all:unset;cursor:pointer;color:inherit}
+.titleBtn:hover{text-decoration:underline}
+.zoom{width:min(980px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain}
+.zoomInner{position:relative;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+.zoomImg{width:100%;height:100%;max-height:calc(100dvh - 24px);object-fit:contain;background:#8a8a8a}
+.zoomBody{padding:24px;display:flex;flex-direction:column;gap:8px;justify-content:center}
+.zoomBody .cardText{flex:none}
+.closeBtn{position:absolute;top:8px;right:8px;z-index:1;width:44px;height:44px;border-radius:999px;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:28px;line-height:1;cursor:pointer}
+@media(max-width:700px){
+  .zoomInner{grid-template-columns:minmax(0,1fr)}
+  .zoomImg{height:auto;max-height:62dvh}
+  .zoomBody{padding:16px}
+}
+@media(max-width:600px){
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .cardBody{padding:10px;gap:4px}
+  .cardTitle{font-size:21px}
+  .meta{font-size:12px}
+  .card .cardText{flex:none;margin-bottom:auto;font-size:13px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .card .cardBtn{margin-top:6px;padding:0 8px;font-size:14px;min-height:44px}
+  .chip{padding:0 12px;font-size:14px}
+}
 @media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:minmax(0,1fr)}.links{display:none}}
 @media(prefers-reduced-motion:no-preference){.card{transition:transform .2s}.card:hover{transform:translateY(-3px)}}

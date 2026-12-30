@@ -42,13 +42,21 @@ export function KromaticShop() {
   const [state, setState] = useState<"ask" | "sending" | "sent">("ask");
   const [error, setError] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const zoomRef = useRef<HTMLDialogElement>(null);
+  const [zoomed, setZoomed] = useState<KromaticProduct | null>(null);
 
   useEffect(() => {
     // Gespeicherte Merkliste erst nach dem Mount lesen (kein Hydration-Mismatch).
     setLiked(readLiked());
   }, []);
 
+  function showZoom(p: KromaticProduct) {
+    setZoomed(p);
+    zoomRef.current?.showModal();
+  }
+
   function open(p: KromaticProduct) {
+    zoomRef.current?.close();
     setCurrent(p);
     setVariant(p.variants[0] ?? "");
     setState("ask");
@@ -136,11 +144,15 @@ export function KromaticShop() {
           <div className={s.grid}>
             {products.map((p) => (
               <article key={p.id} className={s.card}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={img(p.id)} alt={p.name} loading="lazy" />
+                <button type="button" className={s.zoomBtn} onClick={() => showZoom(p)} aria-label={`${p.name} vergrößern`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={img(p.id)} alt={p.name} loading="lazy" />
+                </button>
                 <div className={s.cardBody}>
                   <span className={s.meta}>{p.cat}</span>
-                  <h3 className={s.cardTitle}>{p.name}</h3>
+                  <h3 className={s.cardTitle}>
+                    <button type="button" className={s.titleBtn} onClick={() => showZoom(p)}>{p.name}</button>
+                  </h3>
                   <p className={s.cardText}>{p.text}</p>
                   <button type="button" className={`${s.btn} ${s.cardBtn} ${liked[p.id] ? s.done : ""}`} onClick={() => open(p)}>
                     {liked[p.id] ? "Interesse gemeldet ✓" : "Interesse melden"}
@@ -169,6 +181,31 @@ export function KromaticShop() {
           <span>Testseite zur Bedarfsprüfung · keine Bestellung, keine Zahlung</span>
         </div>
       </footer>
+
+      <dialog
+        ref={zoomRef}
+        className={`${s.dialog} ${s.zoom}`}
+        aria-labelledby="kromatic-zoom-title"
+        onClose={() => setZoomed(null)}
+        onClick={(e) => { if (e.target === e.currentTarget) zoomRef.current?.close(); }}
+      >
+        {zoomed && (
+          <div className={s.zoomInner}>
+            <button type="button" className={s.closeBtn} onClick={() => zoomRef.current?.close()} aria-label="Schließen">×</button>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className={s.zoomImg} src={img(zoomed.id)} alt={zoomed.name} />
+            <div className={s.zoomBody}>
+              <span className={s.meta}>{zoomed.cat}</span>
+              <h3 className={s.dlgTitle} id="kromatic-zoom-title">{zoomed.name}</h3>
+              <p className={s.cardText}>{zoomed.text}</p>
+              <p className={s.small}>Varianten: {zoomed.variants.join(", ")}</p>
+              <button type="button" className={`${s.btn} ${s.cardBtn} ${liked[zoomed.id] ? s.done : ""}`} onClick={() => open(zoomed)}>
+                {liked[zoomed.id] ? "Interesse gemeldet ✓" : "Interesse melden"}
+              </button>
+            </div>
+          </div>
+        )}
+      </dialog>
 
       <dialog ref={dialogRef} className={s.dialog} aria-labelledby="kromatic-dlg-title" onClose={() => setCurrent(null)}>
         {current && (
