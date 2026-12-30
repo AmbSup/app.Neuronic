@@ -6,7 +6,7 @@ import type { Database } from '@/types/database'
 const PROTECTED_UI_PREFIXES = [
   '/dashboard', '/companies', '/jobs', '/funnels', '/applicants',
   '/campaigns', '/calls', '/invoices', '/users', '/settings',
-  '/sales-dashboard', '/showcase-feedback',
+  '/sales-dashboard', '/showcase-feedback', '/kromatic-auswertung',
 ];
 
 // Prefixes bei denen NUR die Sub-Routen Auth verlangen. Top-Level ist public
