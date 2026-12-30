@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { KromaticShop } from "./kromatic-shop";
+import { PageViewBeacon } from "@/app/(marketing)/_components/page-view-beacon";
 
 export const metadata: Metadata = {
   title: { absolute: "Kromatic Austria · Kollektion" },
@@ -8,5 +9,10 @@ export const metadata: Metadata = {
 };
 
 export default function KromaticPage() {
-  return <KromaticShop />;
+  return (
+    <>
+      <KromaticShop />
+      <PageViewBeacon slug="kromatic" />
+    </>
+  );
 }

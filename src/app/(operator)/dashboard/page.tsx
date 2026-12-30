@@ -5,9 +5,11 @@ import { KpiCard } from "@/components/operator/kpi-card";
 import { PipelineOverview } from "@/components/operator/pipeline-overview";
 import { RecentActivity } from "@/components/operator/recent-activity";
 import { getDashboardData } from "@/lib/dashboard-data";
+import { SiteTrafficPanel } from "@/components/operator/site-traffic-panel";
+import { getSiteTraffic } from "@/lib/site-traffic";
 
 export default async function DashboardPage() {
-  const dashboard = await getDashboardData();
+  const [dashboard, traffic] = await Promise.all([getDashboardData(), getSiteTraffic()]);
 
   return (
     <div className="mx-auto w-full max-w-[1600px] px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8">
@@ -75,6 +77,8 @@ export default async function DashboardPage() {
         <KpiCard href="/applicants" icon="people" label="Neue Kontakte" value={dashboard.metrics.newContactsToday} detail="Heute eingegangen" />
         <KpiCard href="/calls" icon="call" label="Anrufe abgeschlossen" value={dashboard.metrics.completedCallsToday} detail="Heute" />
       </section>
+
+      <SiteTrafficPanel rows={traffic} />
 
       <section className="grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">
         <PipelineOverview stages={dashboard.pipeline} />
