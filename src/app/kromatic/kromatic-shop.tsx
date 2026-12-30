@@ -110,7 +110,7 @@ export function KromaticShop() {
       <header className={s.band} id="top">
         <div className={`${s.wrap} ${s.hero}`}>
           <div>
-            <h1 className={s.h1}>Leder, Samt und Fell für die kalte Jahreszeit</h1>
+            <h1 className={s.h1}>Leder, Samt und Kunstfell für die kalte Jahreszeit</h1>
             <p className={s.lead}>Taschen, Gürtel, Stiefel und Accessoires mit Wolfsmotiv, Schuppenprägung und Kunstfellbesatz. Entworfen in Österreich.</p>
             <p className={s.note}>Die Kollektion ist in Vorbereitung. Mit „Interesse melden“ zeigst du uns, welche Stücke wir zuerst fertigen sollen.</p>
             <a className={s.btn} href="#produkte">Kollektion ansehen</a>
