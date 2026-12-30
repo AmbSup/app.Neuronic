@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import n2 from "../n2.module.css";
 import styles from "../_components/ServicePage.module.css";
+import { siteVideo } from "@/lib/site-media";
 
 const n2MonoFigure = n2.monoFigure;
 
@@ -64,7 +65,7 @@ export default function EventvideoPage() {
           <div className={styles.exampleFrame}>
             <video
               className={styles.exampleVideo}
-              src="/videos/n2/event1.mp4"
+              src={siteVideo("n2/event1.mp4")}
               poster="/videos/n2/event1-poster.jpg"
               controls
               playsInline

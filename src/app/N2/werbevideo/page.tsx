@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import n2 from "../n2.module.css";
 import styles from "../_components/ServicePage.module.css";
+import { siteVideo } from "@/lib/site-media";
 
 const n2MonoFigure = n2.monoFigure;
 
@@ -63,7 +64,7 @@ export default function WerbevideoPage() {
           <div className={styles.exampleFrame}>
             <video
               className={styles.exampleVideo}
-              src="/videos/n2/donuts.mp4"
+              src={siteVideo("n2/donuts.mp4")}
               poster="/videos/n2/donuts-poster.jpg"
               controls
               playsInline
