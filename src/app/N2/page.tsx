@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Vectorscope } from "./_components/Vectorscope";
 import n2 from "./n2.module.css";
 import styles from "./page.module.css";
+import { siteVideo } from "@/lib/site-media";
 
 export const metadata: Metadata = {
   title: { absolute: "N2 — Videoproduktion für Unternehmen" },
@@ -48,12 +49,12 @@ const timeline = [
 ];
 
 const reel = [
-  { src: "/videos/n2/company.mp4", poster: "/videos/n2/company-poster.jpg", label: "Unternehmensfilm" },
-  { src: "/videos/n2/skyscrapers.mp4", poster: "/videos/n2/skyscrapers-poster.jpg", label: "Imagefilm" },
-  { src: "/videos/n2/crew.mp4", poster: "/videos/n2/crew-poster.jpg", label: "Hinter den Kulissen" },
-  { src: "/videos/n2/freedom.mp4", poster: "/videos/n2/freedom-poster.jpg", label: "Markenfilm" },
-  { src: "/videos/n2/sunrise.mp4", poster: "/videos/n2/sunrise-poster.jpg", label: "Imagefilm" },
-  { src: "/videos/n2/vintage.mp4", poster: "/videos/n2/vintage-poster.jpg", label: "Bildgestaltung" },
+  { src: siteVideo("n2/company.mp4"), poster: "/videos/n2/company-poster.jpg", label: "Unternehmensfilm" },
+  { src: siteVideo("n2/skyscrapers.mp4"), poster: "/videos/n2/skyscrapers-poster.jpg", label: "Imagefilm" },
+  { src: siteVideo("n2/crew.mp4"), poster: "/videos/n2/crew-poster.jpg", label: "Hinter den Kulissen" },
+  { src: siteVideo("n2/freedom.mp4"), poster: "/videos/n2/freedom-poster.jpg", label: "Markenfilm" },
+  { src: siteVideo("n2/sunrise.mp4"), poster: "/videos/n2/sunrise-poster.jpg", label: "Imagefilm" },
+  { src: siteVideo("n2/vintage.mp4"), poster: "/videos/n2/vintage-poster.jpg", label: "Bildgestaltung" },
 ];
 
 const clients = [

@@ -4,6 +4,7 @@ import { MarketingNav } from "../_components/marketing-nav";
 import { MarketingFooter } from "../_components/marketing-footer";
 import { Camera, Captions, Check, Clapperboard, Film, Scissors, Sparkles } from "lucide-react";
 import { BOOKING_URL } from "../_lib/booking";
+import { siteVideo } from "@/lib/site-media";
 
 export const metadata: Metadata = {
   title: "Videoproduktion & Schnitt",
@@ -84,7 +85,7 @@ export default function VideoPage() {
             <div className="w-full max-w-xs shrink-0">
               <div className="relative aspect-[9/16] overflow-hidden rounded-[2rem] border-4 border-on-surface bg-black shadow-[0_24px_60px_-24px_rgba(16,24,32,0.45)]">
                 <video
-                  src="/videos/beispiel-reel.mp4"
+                  src={siteVideo("beispiel-reel.mp4")}
                   poster="/videos/beispiel-reel-poster.jpg"
                   controls
                   playsInline
