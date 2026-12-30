@@ -8,7 +8,7 @@ import { join } from "node:path";
 
 export const GRAPHIC_SIZE = { width: 1080, height: 1350 };
 
-export const GRAPHIC_TEMPLATES = ["frage", "lehre"] as const;
+export const GRAPHIC_TEMPLATES = ["frage", "lehre", "blanko"] as const;
 export type GraphicTemplate = (typeof GRAPHIC_TEMPLATES)[number];
 
 export type GraphicInput = {
@@ -23,7 +23,7 @@ export type GraphicInput = {
   kicker?: string;
   /** Große Überschrift; das letzte Wort wird türkis hervorgehoben. */
   headline: string;
-  /** Frage: Optionen (A, B, C …). Lehre: nummerierte Erkenntnisse. 2–4 Einträge. */
+  /** Frage: Optionen (A, B, C …). Lehre: nummerierte Erkenntnisse. 2–4 Einträge. Blanko: leer – die Fläche unter der Überschrift bleibt frei für eigenen Text (z.B. in der Instagram-App). */
   items: string[];
   /** Fußzeile links, z.B. "Deine Antwort in die Kommentare →". */
   cta?: string;
@@ -70,7 +70,8 @@ export async function renderGraphic(input: GraphicInput): Promise<Buffer> {
   const { exo700, exo800, plex500, logo } = await loadAssets();
   const [head, accentWord] = splitAccent(input.headline);
   const size = headlineSize(input.headline);
-  const items = input.items.slice(0, 5);
+  const blank = input.template === "blanko";
+  const items = blank ? [] : input.items.slice(0, 5);
   const itemFont = items.length > 3 ? 27 : 31;
 
   const res = new ImageResponse(
@@ -118,8 +119,9 @@ export async function renderGraphic(input: GraphicInput): Promise<Buffer> {
           ) : null}
         </div>
 
-        {/* Textblock: von unten verankert, wächst bei längeren Inhalten nach oben */}
-        <div style={{ position: "absolute", left: 64, right: 64, bottom: 132, display: "flex", flexDirection: "column" }}>
+        {/* Textblock: von unten verankert, wächst bei längeren Inhalten nach oben.
+            Blanko: oben verankert, darunter bleibt die dunkle Fläche frei. */}
+        <div style={{ position: "absolute", left: 64, right: 64, ...(blank ? { top: 600 } : { bottom: 132 }), display: "flex", flexDirection: "column" }}>
           {input.kicker ? (
             <div style={{ display: "flex", fontSize: 30, lineHeight: 1.3, color: C.kicker, maxWidth: 880, textShadow: "0 2px 12px rgba(0,0,0,0.5)" }}>
               {input.kicker}
