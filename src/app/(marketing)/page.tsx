@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { MarketingNav } from "./_components/marketing-nav";
 import { ExpertHome } from "./_components/expert-home";
 import { MarketingFooter } from "./_components/marketing-footer";
+import { PageViewBeacon } from "./_components/page-view-beacon";
 
 // DE Home (Root /) — Auth-aware: eingeloggter Operator → Dashboard.
 // Für alle sonst: Marketing-Landing als KI-Beratung (ExpertHome).
@@ -52,6 +53,7 @@ export default async function HomePage() {
         <ExpertHome lang={lang} />
       </main>
       <MarketingFooter lang={lang} />
+      <PageViewBeacon slug="home" />
     </div>
   );
 }

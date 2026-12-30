@@ -19,12 +19,16 @@ const ALLOWED_SLUGS = [
   "en/innovations-werkzeuge",
   "en/pilot-30-tage",
   "CaseStudy",
+  "home",
+  "en/home",
+  "kromatic",
 ];
 
 // Seiten ohne Cookie: visitor_id = Tages-Hash aus IP + User-Agent (nicht
 // rückrechenbar, wechselt täglich, IP wird nicht gespeichert). Die Kursseite
 // /CaseStudy verspricht in ihrer Datenschutzerklärung "keine Cookies".
-const COOKIELESS_SLUGS = new Set(["CaseStudy"]);
+// Startseite und Kromatic-Testseite haben kein Cookie-Banner, daher ebenfalls ohne Cookie.
+const COOKIELESS_SLUGS = new Set(["CaseStudy", "home", "en/home", "kromatic"]);
 
 function dailyVisitorHash(req: NextRequest): string {
   const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";

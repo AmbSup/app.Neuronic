@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { MarketingNav } from "../_components/marketing-nav";
 import { ExpertHome } from "../_components/expert-home";
 import { MarketingFooter } from "../_components/marketing-footer";
+import { PageViewBeacon } from "../_components/page-view-beacon";
 
 export const metadata: Metadata = {
   title: { absolute: "AI Consulting & AI Agency for Vienna & Wiener Neustadt | Neuronic" },
@@ -47,6 +48,7 @@ export default async function EnHomePage() {
         <ExpertHome lang={lang} />
       </main>
       <MarketingFooter lang={lang} />
+      <PageViewBeacon slug="en/home" />
     </div>
   );
 }
