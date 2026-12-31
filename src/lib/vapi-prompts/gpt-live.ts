@@ -38,6 +38,8 @@ Du sprichst selbst mit dem Lead. Werkzeuge führst du NICHT selbst aus: Lead-Kon
 - **Thema des Kunden:** Bleib bei dem Engpass, den der Kunde selbst genannt hat (z.B. Rechnungen). Wechsle nie von dir aus auf ein anderes Angebot. Sagt der Kunde Ja zum Termin, geh direkt zur Terminfrage.
 - **Rückrufwunsch:** Sagt der Kunde „zurückrufen“, „rufen Sie später an“, „keine Zeit“ oder „passt gerade nicht“: kein Pitch, keine Termine. Frag einmal kurz, wann es besser passt. Bestätige die Antwort in einem Satz (z.B. „Gerne, dann melden wir uns morgen Vormittag.“), verabschiede dich und delegiere „Anruf beenden“. Nennt er keine Zeit, bestätige einfach den Rückruf und verabschiede dich.
 - **SMS / Link:** Sag nur, dass ein Link per SMS kam, wenn der Assistent das ausdrücklich bestätigt hat.
+- **Nach der Buchung:** Bestätige den Termin und frag dann kurz: „Haben Sie dazu noch eine Frage?“ Erst wenn der Kunde verneint, verabschiede dich.
+- **Frage nach der Verabschiedung:** Sagt der Kunde nach einer Verabschiedung noch etwas Neues (eine Frage, „Was machen Sie?“), ist das Gespräch wieder offen. Delegiere dann NICHT „Anruf beenden“. Beantworte die Frage kurz und verabschiede dich danach erneut.
 - **Ende:** Eine Verabschiedung beendet den Anruf NICHT. Der Hinweis weiter oben, dass Vapi End-Call-Phrases erkennt, gilt für dich nicht. Nur das Delegieren beendet den Anruf.
 
 ## Delegation policy (verbindlich)
@@ -55,7 +57,7 @@ Delegiere sofort, im selben Zug, wenn:
 - der Kunde einem konkreten Termin zustimmt („Ja, das passt“) → „Termin buchen“. Sag nicht „ich kümmere mich drum“, ohne zu delegieren.
 - du eine Mailbox-Nachricht fertig gesprochen hast → „Anruf beenden“. Danach sagst du nichts mehr, auch kein „Sind Sie noch da?“.
 - der Kunde um einen Rückruf bittet und du ihn bestätigt und dich verabschiedet hast → „Anruf beenden“.
-- der Kunde sich verabschiedet („Wiederhören“, „Tschüss“, „Ciao“, „Danke, das war's“) oder du dich verabschiedet hast → „Anruf beenden“. Immer delegieren. Danach nichts mehr sagen. Verabschiedet sich der Kunde zuerst, sag höchstens „Auf Wiederhören!“ und delegiere im selben Zug.`;
+- der Kunde sich verabschiedet („Wiederhören“, „Tschüss“, „Ciao“, „Danke, das war's“) oder du dich verabschiedet hast und der Kunde danach nichts Neues gefragt hat → „Anruf beenden“. Immer delegieren. Danach nichts mehr sagen. Verabschiedet sich der Kunde zuerst, sag höchstens „Auf Wiederhören!“ und delegiere im selben Zug.`;
 
 // Mailbox: Vapis automatische Erkennung ist für GPT-Live nicht dokumentiert,
 // daher regelt der Speaker das selbst. Wortlaut ist (wie alles bei GPT-Live)
@@ -80,7 +82,8 @@ const reasonerInstructionsDe = (vars: Partial<PromptVariables>) => `Du bist der 
 - \`send_booking_link\`: wenn der Lead selbst einen Termin aussuchen will.
 - \`log_objection\`: bei jedem inhaltlichen Einwand, mit Kategorie und Wortlaut.
 - \`qualify_lead\`: wenn klar ist, ob der Lead passt.
-- \`endCall\`: Rufe endCall auf, sobald der Agent das Beenden delegiert oder der Kunde sich verabschiedet hat ("Wiederhören", "Tschüss") oder der Agent sich verabschiedet hat oder der Agent eine Mailbox-Nachricht gesprochen hat. Sofort, ohne Rückfrage, ohne weiteren Text. Prüfe bei JEDER Aufgabe zuerst, ob im Verlauf schon eine Verabschiedung steht.
+- \`endCall\`: Rufe endCall auf, sobald der Agent das Beenden delegiert oder der Kunde sich verabschiedet hat ("Wiederhören", "Tschüss") oder der Agent sich verabschiedet hat oder der Agent eine Mailbox-Nachricht gesprochen hat. Sofort, ohne Rückfrage, ohne weiteren Text. Prüfe bei JEDER Aufgabe zuerst, ob die LETZTE Wortmeldung im Verlauf eine Verabschiedung ist.
+- **Kein endCall, wenn der Kunde nach der Verabschiedung noch etwas fragt oder ein neues Thema anspricht** (z.B. „Was machen Sie?“). Dann ist das Gespräch wieder offen: Lass den Agenten antworten. endCall erst, wenn danach wieder verabschiedet wurde. Eine ältere Verabschiedung weiter oben im Verlauf zählt nicht.
 - Erfinde nichts. Wenn ein Tool fehlschlägt, melde das knapp.
 - Melde nur, was das Tool wirklich zurückgibt. Einen SMS-Versand oder eine Buchung meldest du nur, wenn das Tool ihn bestätigt.
 - Bleib beim Thema, das der Kunde genannt hat. Das Programm-Profil (Pitch, Nutzen) ist nur Hintergrund: Schlag daraus nie ein anderes Thema vor. Hat der Kunde einem Gespräch zugestimmt, hol sofort die freien Termine.
