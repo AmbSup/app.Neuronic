@@ -1,5 +1,6 @@
 import { completeLLM } from "@/services/llm/client";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { downloadVapiRecording } from "@/lib/vapi-recording";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -170,14 +171,10 @@ export async function runCallAnalysis(options: {
   let recordingStoragePath: string | null = null;
   if (resolvedRecordingUrl && options.vapi_call_id) {
     try {
-      const resp = await fetch(resolvedRecordingUrl);
-      if (resp.ok) {
-        const buf = Buffer.from(await resp.arrayBuffer());
-        const contentType = resp.headers.get("content-type") ?? "audio/wav";
-        const ext = contentType.includes("mpeg") ? "mp3"
-          : contentType.includes("ogg") ? "ogg"
-          : contentType.includes("mp4") ? "m4a"
-          : "wav";
+      // Vapi-Aufnahmen sind privat: Abruf über die Vapi-API (siehe lib/vapi-recording).
+      const file = await downloadVapiRecording(options.vapi_call_id, resolvedRecordingUrl);
+      if (file) {
+        const { buf, contentType, ext } = file;
         // Pfad-Key = vapi_call_id (immer unique pro Vapi-Conversation, kein
         // Vorab-DB-Roundtrip nötig).
         const path = `${options.vapi_call_id}.${ext}`;
@@ -190,7 +187,7 @@ export async function runCallAnalysis(options: {
           recordingStoragePath = path;
         }
       } else {
-        console.error("[call-analyzer] recording fetch failed:", resp.status);
+        console.error("[call-analyzer] recording download failed for call:", options.vapi_call_id);
       }
     } catch (e) {
       console.error("[call-analyzer] recording mirror error:", e);

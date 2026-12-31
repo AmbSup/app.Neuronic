@@ -209,7 +209,7 @@ export default function SalesCallDetailPage({ params }: { params: Promise<{ id: 
                 className="w-full"
               />
               <a
-                href={`/api/sales/calls/${call.id}/recording`}
+                href={`/api/sales/calls/${call.id}/recording?download=1`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 font-label text-xs text-primary hover:underline mt-2"

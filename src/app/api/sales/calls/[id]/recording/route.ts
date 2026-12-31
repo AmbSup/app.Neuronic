@@ -1,24 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireReader } from "@/lib/auth/guards";
+import { downloadVapiRecording } from "@/lib/vapi-recording";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
-// Audio-Streaming für Sales-Call-Recordings. Priorität:
-//   1. Supabase Storage via Signed URL → 307-Redirect (voller Range-Support,
-//      CDN-Streaming, kein Memory-Overhead im Vercel-Worker)
-//   2. Vapi-Storage-URL (Fallback bei alten Calls, die noch nicht migriert sind)
-//      → Proxy-Stream (Vapi unterstützt Range-Requests nicht immer direkt)
+const BUCKET = "sales-recordings";
+
+// Audio für Sales-Call-Aufnahmen. Ablauf:
+//   1. Kopie in Supabase Storage vorhanden → Signed URL, 307-Redirect
+//      (voller Range-Support, CDN-Streaming).
+//   2. Keine Kopie → Aufnahme einmal über die Vapi-API laden (Vapi-Speicher ist
+//      privat, siehe lib/vapi-recording), nach Supabase spiegeln, dann wie 1.
+//      Scheitert nur der Upload, wird die Datei direkt ausgeliefert.
+// ?download=1 → Content-Disposition: attachment mit sprechendem Dateinamen.
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireReader();
   if (!auth.ok) return auth.response;
   const { id } = await params;
+  const download = req.nextUrl.searchParams.get("download") === "1";
   const supabase = createAdminClient();
 
   const { data: call } = await supabase
     .from("sales_calls")
-    .select("recording_url, recording_storage_path")
+    .select("recording_url, recording_storage_path, vapi_call_id")
     .eq("id", id)
     .maybeSingle();
 
@@ -26,55 +33,52 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     return NextResponse.json({ error: "Call nicht gefunden" }, { status: 404 });
   }
 
-  // ── 1. Supabase Storage via Signed URL ────────────────────────────────────
-  if (call.recording_storage_path) {
+  const redirectToStorage = async (path: string) => {
+    const ext = path.split(".").pop() ?? "wav";
     const { data, error } = await supabase.storage
-      .from("sales-recordings")
-      .createSignedUrl(call.recording_storage_path, 3600); // 1 Stunde gültig
-
-    if (!error && data?.signedUrl) {
-      return NextResponse.redirect(data.signedUrl, 307);
+      .from(BUCKET)
+      .createSignedUrl(path, 3600, download ? { download: `sales-call-${id}.${ext}` } : undefined);
+    if (error || !data?.signedUrl) {
+      console.error("[recording proxy] signed URL failed:", error);
+      return null;
     }
-    console.error("[recording proxy] signed URL failed:", error);
-    // Fall through zum Vapi-Fallback
+    return NextResponse.redirect(data.signedUrl, 307);
+  };
+
+  // ── 1. Kopie in Supabase Storage ──────────────────────────────────────────
+  if (call.recording_storage_path) {
+    const res = await redirectToStorage(call.recording_storage_path);
+    if (res) return res;
+    // Fall through: neu von Vapi holen
   }
 
-  // ── 2. Vapi-Storage-Fallback ──────────────────────────────────────────────
-  if (!call.recording_url) {
+  // ── 2. Von Vapi laden und spiegeln ────────────────────────────────────────
+  if (!call.vapi_call_id && !call.recording_url) {
     return NextResponse.json({ error: "Keine Aufnahme verfügbar" }, { status: 404 });
   }
-
-  const range = req.headers.get("range") ?? undefined;
-  const upstream = await fetch(call.recording_url, {
-    headers: range ? { range } : undefined,
-    cache: "no-store",
-  });
-
-  if (!upstream.ok && upstream.status !== 206) {
-    return NextResponse.json(
-      { error: `Vapi storage returned ${upstream.status}` },
-      { status: 502 },
-    );
+  const file = await downloadVapiRecording(call.vapi_call_id, call.recording_url);
+  if (!file) {
+    return NextResponse.json({ error: "Aufnahme konnte bei Vapi nicht geladen werden" }, { status: 502 });
   }
 
-  const headers = new Headers();
-  const passThrough = [
-    "content-type",
-    "content-length",
-    "content-range",
-    "accept-ranges",
-    "last-modified",
-    "etag",
-  ];
-  for (const h of passThrough) {
-    const v = upstream.headers.get(h);
-    if (v) headers.set(h, v);
+  const path = `${id}.${file.ext}`;
+  const { error: upErr } = await supabase.storage
+    .from(BUCKET)
+    .upload(path, file.buf, { contentType: file.contentType, upsert: true });
+  if (!upErr) {
+    await supabase.from("sales_calls").update({ recording_storage_path: path }).eq("id", id);
+    const res = await redirectToStorage(path);
+    if (res) return res;
+  } else {
+    console.error("[recording proxy] storage upload failed:", upErr);
   }
-  if (!headers.has("content-type")) headers.set("content-type", "audio/wav");
-  if (!headers.has("accept-ranges")) headers.set("accept-ranges", "bytes");
 
-  return new Response(upstream.body, {
-    status: upstream.status,
-    headers,
+  // Notfall: Datei direkt ausliefern (ohne Range-Support).
+  return new Response(new Uint8Array(file.buf), {
+    headers: {
+      "content-type": file.contentType,
+      "content-length": String(file.buf.length),
+      ...(download ? { "content-disposition": `attachment; filename="sales-call-${id}.${file.ext}"` } : {}),
+    },
   });
 }
