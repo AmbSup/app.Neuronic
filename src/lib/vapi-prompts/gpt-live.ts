@@ -134,8 +134,12 @@ export function buildGptLiveOverrides(args: {
     firstMessage,
     firstMessageMode: "assistant-speaks-first",
     keypadInputPlan: { enabled: true },
+    // Absicherung laut Vapi-Doku (gpt-live/testing): Höchstdauer gegen Calls,
+    // die offen bleiben. Der Leitfaden zielt auf 3–5 Minuten.
+    maxDurationSeconds: 600,
     // Sicherheitsnetz, falls das Auflegen nicht delegiert wird: nach 8 s
-    // Stille kurz nachfragen, nach 15 s verabschieden und auflegen. Zählt ab
+    // Stille kurz nachfragen, nach 12 s verabschieden und auflegen.
+    // (Hauptweg ist der Aufleg-Wächter in /api/webhook/vapi-gpt-live.) Zählt ab
     // dem letzten gesprochenen Satz; spricht der Kunde, beginnt es neu.
     hooks: [
       {
@@ -145,7 +149,7 @@ export function buildGptLiveOverrides(args: {
       },
       {
         on: "customer.speech.timeout",
-        options: { timeoutSeconds: 15, triggerMaxCount: 1, triggerResetMode: "onUserSpeech" },
+        options: { timeoutSeconds: 12, triggerMaxCount: 1, triggerResetMode: "onUserSpeech" },
         do: [
           { type: "say", prompt: "Verabschiede dich in einem kurzen deutschen Satz, z.B. „Auf Wiederhören!“" },
           { type: "tool", tool: { type: "endCall" } },
