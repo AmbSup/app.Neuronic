@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, useEffect, use } from "react";
+import { useState, useEffect, use, useCallback } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { useLiveCallStatus } from "@/components/operator/use-live-call-status";
+import { callStatusLabel, endedReasonLabel, isActiveCallStatus } from "@/lib/vapi-live";
 
 type TranscriptSegment = { index: number; speaker: string; text: string };
 
@@ -60,9 +62,9 @@ export default function SalesCallDetailPage({ params }: { params: Promise<{ id: 
   const [transcriptView, setTranscriptView] = useState<"text" | "chat">("text");
   const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
+  const loadCall = useCallback(() => {
     const supabase = createClient();
-    supabase
+    return supabase
       .from("sales_calls")
       .select(`
         *,
@@ -92,6 +94,10 @@ export default function SalesCallDetailPage({ params }: { params: Promise<{ id: 
         setLoading(false);
       });
   }, [id]);
+  useEffect(() => { loadCall(); }, [loadCall]);
+
+  // Live-Status per Polling, solange der Call läuft; danach Transkript/Analyse nachladen.
+  const live = useLiveCallStatus(call ? [{ id: call.id, status: call.status }] : [], loadCall);
 
   if (loading) {
     return <div className="flex items-center justify-center h-64"><span className="material-symbols-outlined text-3xl text-outline animate-spin">progress_activity</span></div>;
@@ -160,10 +166,26 @@ export default function SalesCallDetailPage({ params }: { params: Promise<{ id: 
         <div>
           <h1 className="font-headline text-4xl italic text-on-surface leading-none">Sales Call</h1>
           <p className="font-body text-on-surface-variant mt-1">
-            {call.started_at ? new Date(call.started_at).toLocaleString("de-AT") : "Noch nicht gestartet"}
+            {call.started_at ? new Date(call.started_at).toLocaleString("de-AT") : new Date(call.created_at).toLocaleString("de-AT")}
             {call.duration_seconds ? ` · ${formatDuration(call.duration_seconds)}` : ""}
-            {call.end_reason ? ` · ${call.end_reason}` : ""}
+            {call.end_reason ? ` · ${endedReasonLabel(call.end_reason)}` : ""}
           </p>
+          {isActiveCallStatus(live[call.id]?.status ?? call.status) && (
+            <div className="inline-flex items-center gap-2 mt-3 px-3 py-1.5 rounded-full bg-primary-container text-on-primary-container">
+              <span className="relative flex h-2.5 w-2.5">
+                <span className="absolute inline-flex h-full w-full rounded-full bg-primary opacity-60 animate-ping" />
+                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-primary" />
+              </span>
+              <span className="font-label text-xs font-bold uppercase tracking-widest">
+                {callStatusLabel(live[call.id]?.status ?? call.status, live[call.id]?.phase)}
+              </span>
+            </div>
+          )}
+          {call.status === "failed" && (
+            <div className="inline-flex items-center gap-2 mt-3 px-3 py-1.5 rounded-full bg-error-container text-on-error-container font-label text-xs font-bold uppercase tracking-widest">
+              Fehlgeschlagen
+            </div>
+          )}
         </div>
         {call.analysis?.meeting_booked && (
           <div className="bg-primary-container rounded-2xl px-5 py-4 text-center">
