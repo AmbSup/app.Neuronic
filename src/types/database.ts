@@ -1746,6 +1746,9 @@ export type Database = {
           duration_seconds: number | null
           end_reason: string | null
           ended_at: string | null
+          live_customer_spoke_at: string | null
+          live_end_requested_at: string | null
+          live_farewell_at: string | null
           id: string
           recording_storage_path: string | null
           recording_url: string | null
@@ -1766,6 +1769,9 @@ export type Database = {
           duration_seconds?: number | null
           end_reason?: string | null
           ended_at?: string | null
+          live_customer_spoke_at?: string | null
+          live_end_requested_at?: string | null
+          live_farewell_at?: string | null
           id?: string
           recording_storage_path?: string | null
           recording_url?: string | null
@@ -1785,6 +1791,9 @@ export type Database = {
           duration_seconds?: number | null
           end_reason?: string | null
           ended_at?: string | null
+          live_customer_spoke_at?: string | null
+          live_end_requested_at?: string | null
+          live_farewell_at?: string | null
           id?: string
           recording_storage_path?: string | null
           recording_url?: string | null

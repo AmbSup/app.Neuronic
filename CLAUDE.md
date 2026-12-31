@@ -393,6 +393,7 @@ Until Meta Leadgen ingest is turned on, the two `META_*` vars can stay unset —
 - Claude Sales-Analyzer prompt must pin the current date (`HEUTE: <weekday>, YYYY-MM-DD`) with explicit "Zukunft"-instruction for `meeting_datetime` and `next_action_at` — without it the model hallucinates past dates.
 - Vapi tool responses must follow `{results:[{toolCallId, result: "<stringified>"}]}` — the older `{result: {…}}` envelope causes "No result returned" in Vapi dashboard.
 - Vapi tool webhooks: args come as JS object (already parsed), not JSON string.
+- **GPT-Live-Calls (`call_strategy.voice_mode="gpt-live"`) haben eine eigene Server-URL** `/api/webhook/vapi-gpt-live?c=<sales_call_id>&t=<hmac>` (gesetzt in trigger-call). Sie reicht `end-of-call-report` unverändert an n8n `/webhook/vapi-sales-end` weiter und ist der **Aufleg-Wächter**: Nach einer Verabschiedung im `conversation-update` und 3,5 s ohne neue Kunden-Wortmeldung beendet sie den Call per `POST monitor.controlUrl {type:"end-call"}`. Grund: Bei GPT-Live legt nur der Reasoner auf, und der Speaker delegiert das nicht zuverlässig. Zeitstempel in `sales_calls.live_*`.
 
 ### Recording retention
 - Vapi storage has plan-bound retention (30–90 days depending on tier). The Sales analyzer mirrors each recording into Supabase Storage bucket `sales-recordings` on end-of-call, so playback survives Vapi purges.

@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { buildSystemPrompt, buildFirstMessage } from "@/lib/vapi-prompts/builder";
 import { salesTools } from "@/lib/vapi-prompts/tool-definitions";
 import { buildGptLiveOverrides, isGptLive } from "@/lib/vapi-prompts/gpt-live";
+import { guardServerUrl } from "@/lib/vapi-guard-token";
 import { anredeName, normalizeSalutation } from "@/lib/salutation";
 import { buildVoicemailMessage } from "@/lib/vapi-prompts/voicemail";
 import type { SalesProgramType } from "@/lib/vapi-prompts/schemas";
@@ -488,6 +489,11 @@ export async function POST(req: NextRequest) {
           // den alten Assistant-Text. Zusätzlich regelt der Speaker-Prompt das.
           voicemailMessage,
           variableValues: vars,
+          // Aufleg-Wächter: Server-Nachrichten dieses Calls gehen an unsere App
+          // (/api/webhook/vapi-gpt-live). Sie legt nach einer Verabschiedung
+          // auf, falls die KI es nicht tut, und reicht den end-of-call-report
+          // unverändert an n8n weiter.
+          server: { url: guardServerUrl(salesCallId) },
         },
       }
     : {
