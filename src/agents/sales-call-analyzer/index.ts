@@ -1,5 +1,6 @@
 import { completeLLM } from "@/services/llm/client";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { downloadVapiRecording } from "@/lib/vapi-recording";
 import type { Json } from "@/types/database";
 
 export type TranscriptMessage = {
@@ -199,7 +200,7 @@ export async function runSalesCallAnalysis(options: {
   const { data: call, error: callErr } = await supabase
     .from("sales_calls")
     .select(`
-      id, sales_lead_id, sales_program_id,
+      id, sales_lead_id, sales_program_id, vapi_call_id,
       sales_lead:sales_leads(first_name, last_name, full_name, company_name, role, notes, custom_fields),
       sales_program:sales_programs(name, product_pitch, value_proposition, target_persona)
     `)
@@ -238,16 +239,12 @@ export async function runSalesCallAnalysis(options: {
   // Recording nach Supabase Storage mirroren (Vapi-Storage hat Retention-Limit).
   // Fire-and-forget auf Fehler-Level, damit die Hauptanalyse nicht blockiert.
   let recordingStoragePath: string | null = null;
-  if (options.recording_url) {
+  // Vapi-Aufnahmen sind privat: Abruf über die Vapi-API (siehe lib/vapi-recording).
+  if (options.recording_url || call.vapi_call_id) {
     try {
-      const resp = await fetch(options.recording_url);
-      if (resp.ok) {
-        const buf = Buffer.from(await resp.arrayBuffer());
-        const contentType = resp.headers.get("content-type") ?? "audio/wav";
-        const ext = contentType.includes("mpeg") ? "mp3"
-          : contentType.includes("ogg") ? "ogg"
-          : contentType.includes("mp4") ? "m4a"
-          : "wav";
+      const file = await downloadVapiRecording(call.vapi_call_id, options.recording_url);
+      if (file) {
+        const { buf, contentType, ext } = file;
         const path = `${options.sales_call_id}.${ext}`;
         const { error: upErr } = await supabase.storage
           .from("sales-recordings")
@@ -258,7 +255,7 @@ export async function runSalesCallAnalysis(options: {
           recordingStoragePath = path;
         }
       } else {
-        console.error("[sales-call-analyzer] recording fetch failed:", resp.status);
+        console.error("[sales-call-analyzer] recording download failed for call:", options.sales_call_id);
       }
     } catch (e) {
       console.error("[sales-call-analyzer] recording mirror error:", e);
