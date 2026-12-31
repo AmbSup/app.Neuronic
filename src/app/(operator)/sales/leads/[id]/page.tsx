@@ -3,6 +3,8 @@
 import { useState, useEffect, use, useCallback } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { useLiveCallStatus } from "@/components/operator/use-live-call-status";
+import { callStatusLabel, endedReasonLabel, isActiveCallStatus } from "@/lib/vapi-live";
 
 type Lead = {
   id: string;
@@ -143,6 +145,27 @@ export default function SalesLeadDetailPage({ params }: { params: Promise<{ id: 
   }, [id]);
 
   useEffect(() => { load(); }, [load]);
+
+  // Stilles Nachladen der Call-Liste (ohne Vollbild-Spinner), wenn ein
+  // laufender Call abgeschlossen ist – Live-Status per Polling.
+  const refreshCalls = useCallback(async () => {
+    const supabase = createClient();
+    const [{ data }, { data: l }] = await Promise.all([
+      supabase
+        .from("sales_calls")
+        .select("id, status, started_at, ended_at, duration_seconds, end_reason, analysis:sales_call_analyses(meeting_booked, interest_level, call_rating, summary, next_action)")
+        .eq("sales_lead_id", id)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("sales_leads")
+        .select("*, program:sales_programs(id, name, booking_link, auto_dial)")
+        .eq("id", id)
+        .single(),
+    ]);
+    if (data) setCalls(data as unknown as CallRow[]);
+    if (l) setLead(l as unknown as Lead);
+  }, [id]);
+  const live = useLiveCallStatus(calls, refreshCalls);
 
   async function changeStatus(newStatus: string) {
     const res = await fetch(`/api/sales/leads/${id}`, {
@@ -404,15 +427,16 @@ export default function SalesLeadDetailPage({ params }: { params: Promise<{ id: 
                     className="flex items-center justify-between bg-surface-container-low rounded-xl px-4 py-3 hover:bg-surface-container transition-colors"
                   >
                     <div className="flex items-center gap-3">
-                      <span className="material-symbols-outlined text-outline">
-                        {c.analysis?.meeting_booked ? "event_available" : "phone_in_talk"}
+                      <span className={`material-symbols-outlined ${isActiveCallStatus(live[c.id]?.status ?? c.status) ? "text-primary animate-pulse" : "text-outline"}`}>
+                        {c.analysis?.meeting_booked ? "event_available" : isActiveCallStatus(live[c.id]?.status ?? c.status) ? "ring_volume" : "phone_in_talk"}
                       </span>
                       <div>
                         <div className="font-label text-xs font-bold text-on-surface">
-                          {c.started_at ? new Date(c.started_at).toLocaleString("de-AT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "Noch nicht gestartet"}
+                          {c.started_at ? new Date(c.started_at).toLocaleString("de-AT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : isActiveCallStatus(c.status) ? "Anruf läuft" : "Nicht zustande gekommen"}
                         </div>
                         <div className="font-label text-xs text-outline">
-                          {c.status}
+                          {callStatusLabel(live[c.id]?.status ?? c.status, live[c.id]?.phase)}
+                          {!isActiveCallStatus(live[c.id]?.status ?? c.status) && endedReasonLabel(c.end_reason) ? ` · ${endedReasonLabel(c.end_reason)}` : ""}
                           {c.duration_seconds ? ` · ${formatDuration(c.duration_seconds)}` : ""}
                           {c.analysis?.call_rating ? ` · ${c.analysis.call_rating}/10` : ""}
                         </div>
