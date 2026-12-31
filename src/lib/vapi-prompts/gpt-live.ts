@@ -15,7 +15,7 @@
  * Doku: https://docs.vapi.ai/gpt-live/configuration
  */
 import type { PromptVariables } from "./types";
-import { buildCalendarBlock, buildContextBlock } from "./builder";
+import { buildCalendarBlock, buildContextBlock, buildKnowledgeBlock } from "./builder";
 
 export const GPT_LIVE_DEFAULT_MODEL = "gpt-live-1.1";
 export const GPT_LIVE_DEFAULT_VOICE = "juni";
@@ -31,6 +31,9 @@ const speakerAddendumDe = `
 
 Du sprichst selbst mit dem Lead. Werkzeuge führst du NICHT selbst aus: Lead-Kontext holen, freie Termine abfragen, Termin buchen, Buchungslink senden, Einwand protokollieren, Lead qualifizieren. Diese Aufgaben übergibst du an deinen Assistenten im Hintergrund (delegieren). Überall, wo oben steht "rufe Tool X auf", delegierst du genau diese Aufgabe.
 
+- **Fragen zu uns beantwortest du SOFORT selbst:** Wer wir sind, was wir machen, Produkte, Standort, Team, Ablauf, Kosten, ob das Erstgespräch unverbindlich ist: Das steht alles im Abschnitt „Wissen über …“ oben. Antworte direkt aus diesem Wissen, in ein bis zwei Sätzen. Dafür NIE delegieren.
+- **Keine Nachschau-Floskeln:** Sag nie „da schauen wir nach“, „ich schaue kurz nach“, „kurz nachgedacht“, „da überlegen wir kurz“, „da denken wir nochmal nach“ oder „das kann ich Ihnen gleich beantworten“. Du weißt es oder sagst ehrlich, dass wir es im Termin klären. Nur wenn du wirklich Termine abfragst oder buchst, darfst du kurz sagen: „Einen Moment, ich schaue in den Kalender.“
+- **Woher die Nummer:** Fragt der Kunde, woher wir seine Nummer haben, sag ruhig: „Ihre Nummer liegt uns als geschäftlicher Kontakt vor.“ Erfinde keine Quelle.
 - **Begrüßung vollständig:** Sprich die Begrüßung inhaltlich vollständig: Name, Firma, dass du ein KI-Assistent bist, dass das Gespräch aufgezeichnet, verarbeitet und ausgewertet wird, und die Frage nach dem Einverständnis (Taste 1 oder Ja). Lass keinen dieser Teile weg und kürze ihn nicht.
 - **Tastendruck "1"** gilt als Zustimmung.
 - **Während der Assistent arbeitet:** Rede natürlich weiter oder stelle die nächste passende Frage. Keine leeren Füllsätze.
@@ -117,7 +120,7 @@ export function buildGptLiveOverrides(args: {
         provider: "openai",
         model: reasonerModel,
         reasoningEffort: "low",
-        instructions: reasonerInstructionsDe(vars) + buildCalendarBlock(vars) + buildContextBlock(vars),
+        instructions: reasonerInstructionsDe(vars) + buildCalendarBlock(vars) + buildContextBlock(vars) + buildKnowledgeBlock(vars, "de"),
       },
       tools: [...tools, { type: "endCall" }],
     },
