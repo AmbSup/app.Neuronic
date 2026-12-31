@@ -36,6 +36,19 @@ describe("gpt-live", () => {
     expect(endHook?.do.at(-1)).toEqual({ type: "tool", tool: { type: "endCall" } });
   });
 
+  it("gibt dem Reasoner das Firmenwissen und verbietet Nachschau-Floskeln", () => {
+    const o = buildGptLiveOverrides({
+      systemPrompt: "SYSTEM",
+      firstMessage: "Hallo",
+      tools: [],
+      vars: { caller_company: "Neuronic Automation", program_knowledge: "Sitz in Wiener Neustadt." },
+      callStrategy: { voice_mode: "gpt-live" },
+    });
+    expect(o.model.reasoner.instructions).toContain("Sitz in Wiener Neustadt.");
+    expect(o.model.speaker.instructions).toContain("Fragen zu uns beantwortest du SOFORT selbst");
+    expect(o.model.speaker.instructions).toContain("Keine Nachschau-Floskeln");
+  });
+
   it("nimmt die Mailbox-Nachricht in den Speaker-Prompt", () => {
     const o = buildGptLiveOverrides({
       systemPrompt: "S", firstMessage: "F", tools: [], vars: {},
