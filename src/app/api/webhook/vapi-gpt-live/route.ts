@@ -36,27 +36,38 @@ export async function POST(req: NextRequest) {
   const msg = body.message ?? {};
   const type = msg.type as string | undefined;
 
+  // Diagnose (ohne Gesprächsinhalt): welche Nachrichten kommen, in welchem Aufbau.
+  const diagMsgs = Array.isArray(msg.messages) ? (msg.messages as Record<string, unknown>[]) : null;
+  const diagOai = Array.isArray(msg.messagesOpenAIFormatted) ? (msg.messagesOpenAIFormatted as unknown[]) : null;
+  const last = diagMsgs?.[diagMsgs.length - 1];
+  console.log(`[gpt-live-guard] ${salesCallId} type=${type ?? "?"} keys=${Object.keys(msg).join(",")}`
+    + (diagMsgs ? ` messages=${diagMsgs.length} lastRole=${String(last?.role)} lastKeys=${last ? Object.keys(last).join(",") : ""}` : "")
+    + (diagOai ? ` oai=${diagOai.length}` : ""));
+
   if (type === "end-of-call-report") {
     await forwardToN8n(raw);
     return NextResponse.json({ ok: true });
   }
 
   if (type === "conversation-update") {
-    const messages = (Array.isArray(msg.messages) ? msg.messages : []) as LiveMessage[];
+    const messages = (Array.isArray(msg.messages) && msg.messages.length
+      ? msg.messages
+      : Array.isArray(msg.messagesOpenAIFormatted) ? msg.messagesOpenAIFormatted : []) as LiveMessage[];
     const state = analyzeConversation(messages);
+    console.log(`[gpt-live-guard] ${salesCallId} farewell=${state.farewellAt ?? "-"} spoke=${state.customerSpokeAt ?? "-"} hangup=${shouldHangUp(state)} control=${controlUrlPresent(msg)}`);
     const call = (msg.call ?? {}) as { monitor?: { controlUrl?: string } };
     const controlUrl = call.monitor?.controlUrl;
 
     const supabase = createAdminClient();
-    const upd: Record<string, string> = {};
-    if (state.farewellAt) upd.live_farewell_at = new Date(state.farewellAt).toISOString();
-    if (state.customerSpokeAt) upd.live_customer_spoke_at = new Date(state.customerSpokeAt).toISOString();
-    if (Object.keys(upd).length) {
+    const upd: Record<string, string | null> = {};
+    // Immer beide Felder gemeinsam schreiben (auch null), damit sie zum selben Update gehören.
+    upd.live_farewell_at = state.farewellAt ? new Date(state.farewellAt).toISOString() : null;
+    upd.live_customer_spoke_at = state.customerSpokeAt ? new Date(state.customerSpokeAt).toISOString() : null;
+    if (messages.length) {
       await supabase.from("sales_calls").update(upd).eq("id", salesCallId);
     }
 
     if (shouldHangUp(state) && controlUrl) {
-      const farewellAt = state.farewellAt as number;
       after(async () => {
         await new Promise((r) => setTimeout(r, GRACE_MS));
         const { data: row } = await supabase
@@ -66,8 +77,10 @@ export async function POST(req: NextRequest) {
           .maybeSingle();
         if (!row || row.live_end_requested_at) return;
         if (row.status === "completed" || row.status === "failed") return;
+        // Beide Werte stammen aus demselben (neuesten) Update, sind also vergleichbar.
         const spoke = row.live_customer_spoke_at ? new Date(row.live_customer_spoke_at).getTime() : 0;
-        if (spoke > farewellAt) return; // Kunde hat nach der Verabschiedung noch etwas gesagt
+        const farewell = row.live_farewell_at ? new Date(row.live_farewell_at).getTime() : 0;
+        if (!farewell || spoke > farewell) return; // Kunde hat nach der Verabschiedung noch etwas gesagt
         // Nur einmal auflegen, auch wenn mehrere Updates gleichzeitig ankommen.
         const { data: claimed } = await supabase
           .from("sales_calls")
@@ -93,6 +106,11 @@ export async function POST(req: NextRequest) {
   }
 
   return NextResponse.json({ ok: true });
+}
+
+function controlUrlPresent(msg: Record<string, unknown>): boolean {
+  const call = (msg.call ?? {}) as { monitor?: { controlUrl?: string } };
+  return !!call.monitor?.controlUrl;
 }
 
 async function forwardToN8n(raw: string) {

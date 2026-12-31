@@ -3,7 +3,7 @@
 // Reasoner auf, und nur wenn der Speaker das delegiert. Das tut er nicht
 // zuverlässig; der Wächter beendet den Anruf dann über Vapi Live Call Control.
 
-export type LiveMessage = { role?: string; message?: string; time?: number };
+export type LiveMessage = { role?: string; message?: string; content?: string; time?: number };
 
 const FAREWELL = /(auf\s+wiederh(ö|oe)ren|wiederh(ö|oe)ren|wiedersehen|tsch(ü|ue)ss?|sch(ö|oe)nen\s+(tag|abend|nachmittag|vormittag|feiertag|start)\s*(noch)?|guten\s+rutsch|ba\s?ba\b|\bbye\b|goodbye|have a (great|nice) day)/i;
 
@@ -36,20 +36,28 @@ export type GuardState = {
   customerSpokeAt: number | null;
 };
 
-/** Liest aus dem Verlauf, wann zuletzt verabschiedet und wann zuletzt inhaltlich gesprochen wurde. */
-export function analyzeConversation(messages: LiveMessage[]): GuardState {
+/**
+ * Liest aus dem Verlauf, wann zuletzt verabschiedet und wann zuletzt inhaltlich gesprochen wurde.
+ * Text aus `message` (Vapi-Format) oder `content` (OpenAI-Format). Fehlt `time`,
+ * gilt der Empfangszeitpunkt `now`, die Reihenfolge bleibt über den Index erhalten.
+ */
+export function analyzeConversation(messages: LiveMessage[], now: number = Date.now()): GuardState {
   let farewellAt: number | null = null;
   let customerSpokeAt: number | null = null;
-  for (const m of messages) {
-    if (!m || typeof m.message !== "string" || typeof m.time !== "number") continue;
+  const n = messages.length;
+  messages.forEach((m, i) => {
+    if (!m) return;
+    const text = typeof m.message === "string" ? m.message : typeof m.content === "string" ? m.content : null;
+    if (!text) return;
     const role = m.role;
-    if (role !== "bot" && role !== "assistant" && role !== "user") continue;
-    if (isFarewell(m.message)) {
-      farewellAt = Math.max(farewellAt ?? 0, m.time);
-    } else if (role === "user" && isSubstantiveCustomerSpeech(m.message)) {
-      customerSpokeAt = Math.max(customerSpokeAt ?? 0, m.time);
+    if (role !== "bot" && role !== "assistant" && role !== "user") return;
+    const time = typeof m.time === "number" ? m.time : now - (n - i);
+    if (isFarewell(text)) {
+      farewellAt = Math.max(farewellAt ?? 0, time);
+    } else if (role === "user" && isSubstantiveCustomerSpeech(text)) {
+      customerSpokeAt = Math.max(customerSpokeAt ?? 0, time);
     }
-  }
+  });
   return { farewellAt, customerSpokeAt };
 }
 

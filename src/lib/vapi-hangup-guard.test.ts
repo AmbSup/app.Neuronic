@@ -38,6 +38,19 @@ describe("vapi-hangup-guard", () => {
     expect(shouldHangUp(s)).toBe(false);
   });
 
+  it("ohne time-Feld und im OpenAI-Format: Reihenfolge zählt", () => {
+    const s = analyzeConversation([
+      { role: "user", content: "Nein, ich habe kein Interesse." },
+      { role: "assistant", content: "Alles klar, danke für Ihre Zeit. Einen schönen Tag noch!" },
+    ], 1000);
+    expect(shouldHangUp(s)).toBe(true);
+    const s2 = analyzeConversation([
+      { role: "bot", message: "Schönen Tag noch!" },
+      { role: "user", message: "Moment, eine Frage hätte ich noch" },
+    ], 1000);
+    expect(shouldHangUp(s2)).toBe(false);
+  });
+
   it("ohne Verabschiedung → nicht auflegen", () => {
     const s = analyzeConversation([
       { role: "system", message: "Prompt", time: 0 },
