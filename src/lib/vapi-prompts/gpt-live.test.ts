@@ -30,7 +30,9 @@ describe("gpt-live", () => {
     expect(o.model.speaker.instructions).not.toContain("Sprachbox abhebt");
     expect(o.model.speaker.instructions).toContain("Delegation policy");
     expect(o.model.speaker.instructions).toContain("Rückrufwunsch");
-    expect(o.model.speaker.instructions.trimEnd().endsWith("delegiere im selben Zug.")).toBe(true);
+    expect(o.model.speaker.instructions.trimEnd().endsWith("du nur kurz nachfragen musst.")).toBe(true);
+    expect(o.model.speaker.instructions).toContain("Delegiere NICHT, wenn");
+    expect(o.model.reasoner.instructions).toContain("rufe SOFORT endCall auf. Immer, ohne Prüfung");
     const endHook = o.hooks.find((h) => h.do.some((d) => d.type === "tool"));
     expect(endHook?.options.timeoutSeconds).toBe(15);
     expect(endHook?.do.at(-1)).toEqual({ type: "tool", tool: { type: "endCall" } });
