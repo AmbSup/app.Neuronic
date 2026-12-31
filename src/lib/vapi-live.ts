@@ -32,7 +32,7 @@ export async function fetchVapiLive(vapiCallId: string): Promise<VapiLive | null
       return null;
     }
     const c = (await res.json()) as {
-      status?: string; endedReason?: string; startedAt?: string; endedAt?: string;
+      status?: string; endedReason?: string; startedAt?: string; endedAt?: string; updatedAt?: string;
     };
     const s = c.status ?? "";
     const phase: LivePhase =
@@ -44,7 +44,9 @@ export async function fetchVapiLive(vapiCallId: string): Promise<VapiLive | null
       phase,
       ended_reason: c.endedReason ?? null,
       started_at: c.startedAt ?? null,
-      ended_at: c.endedAt ?? null,
+      // Calls, die nie zustande kamen (Startfehler), haben kein endedAt –
+      // dann gilt der letzte Änderungszeitpunkt als Ende.
+      ended_at: c.endedAt ?? (phase === "ended" ? c.updatedAt ?? null : null),
     };
   } catch (err) {
     console.error("[vapi-live] fetch failed:", err);
