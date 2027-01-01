@@ -33,7 +33,10 @@ export function HowItWorks({
         </h2>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      {/* 3 Schritte: drei Spalten. Längere Abläufe (z.B. Recruiting, 7 Schritte): 2/4 Spalten. */}
+      <div className={steps.length > 4
+        ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-10"
+        : "grid grid-cols-1 md:grid-cols-3 gap-6"}>
         {steps.map((step, i) => (
           <div key={i} className="relative rounded-2xl bg-white border border-slate-200 p-6">
             <span
