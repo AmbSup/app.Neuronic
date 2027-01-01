@@ -593,22 +593,42 @@ export const dict: Record<Lang, Dict> = {
       },
       how: {
         eyebrow: "So funktioniert der Recruiting-Flow",
-        headline: "Bewerbung bis Screening-Report in 10 Minuten",
+        headline: "Von der Anzeige bis zum Folgetermin — mit KI automatisch",
         steps: [
           {
-            title: "Quick-Apply-Funnel",
+            title: "Facebook-Anzeige",
             body:
-              "3-4 Fragen (Rolle, Verfügbarkeit, Region), Telefonnummer, Consent — fertig. Kein LinkedIn-Login, kein CV-Upload-Zwang.",
+              "Deine Stelle läuft als Anzeige auf Facebook und Instagram, genau bei den Leuten, die du suchst.",
           },
           {
-            title: "KI-Screening-Call",
+            title: "Funnel",
             body:
-              "In deiner Wunsch-Stimme, mit deinen Kriterien. 5 Minuten Discovery: Verfügbarkeit, Erfahrung, Deal-Breaker.",
+              "3-4 Fragen (Rolle, Verfügbarkeit, Region), Telefonnummer, Consent — fertig. Kein LinkedIn-Login.",
           },
           {
-            title: "Score + Zusammenfassung ins ATS",
+            title: "Lebenslauf einlesen",
             body:
-              "Recruiter bekommt Ranking, Transkript, Audio-Recording und Handlungsempfehlung. Rein oder raus, in 30 Sekunden entscheidbar.",
+              "Lädt der Kandidat seinen Lebenslauf hoch, liest die KI ihn sofort ein. Kein Upload-Zwang, aber jedes Dokument wird genutzt.",
+          },
+          {
+            title: "Sofortiger KI-Anruf",
+            body:
+              "Wenige Minuten nach der Bewerbung klingelt das Telefon. Auch nachts und am Wochenende, bevor die Konkurrenz sich meldet.",
+          },
+          {
+            title: "KI-Sprachinterview",
+            body:
+              "In deiner Wunsch-Stimme, mit deinen Kriterien. 5 Minuten: Verfügbarkeit, Erfahrung, Deal-Breaker.",
+          },
+          {
+            title: "Auswertung von Anruf und Lebenslauf",
+            body:
+              "Du bekommst Transkript, Audio-Aufnahme, Lebenslauf-Analyse und eine Empfehlung. Rein oder raus, in 30 Sekunden entscheidbar.",
+          },
+          {
+            title: "Reihung und Folgetermin",
+            body:
+              "Die Kandidaten werden gereiht, die besten bekommen automatisch einen Folgetermin mit deinem Team.",
           },
         ],
       },
@@ -2143,22 +2163,42 @@ export const dict: Record<Lang, Dict> = {
       },
       how: {
         eyebrow: "How the recruiting flow works",
-        headline: "From application to screening report in 10 minutes",
+        headline: "From the ad to the follow-up interview — automated with AI",
         steps: [
           {
-            title: "Quick-Apply funnel",
+            title: "Facebook ad",
             body:
-              "3-4 questions (role, availability, region), phone number, consent — done. No LinkedIn login, no forced CV upload.",
+              "Your job runs as an ad on Facebook and Instagram, right in front of the people you're looking for.",
           },
           {
-            title: "AI screening call",
+            title: "Funnel",
             body:
-              "In your chosen voice, with your criteria. 5-minute discovery: availability, experience, deal-breakers.",
+              "3-4 questions (role, availability, region), phone number, consent — done. No LinkedIn login.",
           },
           {
-            title: "Score + summary in your ATS",
+            title: "CV intake",
             body:
-              "Recruiter receives ranking, transcript, audio recording, and next-step recommendation. Yes-or-no decision in 30 seconds.",
+              "If the candidate uploads a CV, the AI reads it right away. No forced upload, but every document gets used.",
+          },
+          {
+            title: "Instant AI call",
+            body:
+              "Minutes after applying, the phone rings. Nights and weekends included, before the competition gets in touch.",
+          },
+          {
+            title: "AI voice interview",
+            body:
+              "In your chosen voice, with your criteria. 5 minutes: availability, experience, deal-breakers.",
+          },
+          {
+            title: "Call and CV evaluation",
+            body:
+              "You get the transcript, audio recording, CV analysis and a recommendation. Yes-or-no decision in 30 seconds.",
+          },
+          {
+            title: "Ranking and follow-up",
+            body:
+              "Candidates are ranked, and the best ones automatically get a follow-up interview with your team.",
           },
         ],
       },
